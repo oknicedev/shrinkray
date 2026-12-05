@@ -163,35 +163,49 @@ struct HistoryRow: View {
     let entry: HistoryEntry
     var onOpen: () -> Void
     @State private var hovering = false
+    /// Looked up when the popover opens, so a moved or renamed file is still found.
+    @State private var location: URL?
+    @State private var looked = false
+
+    private var gone: Bool { looked && location == nil }
 
     var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: entry.symbol)
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
-                .frame(width: 20)
-            Text(entry.name)
-                .font(.system(size: 12.5))
-                .lineLimit(1).truncationMode(.middle)
-            Spacer()
-            if entry.after < entry.before {
-                Text("−\(FileHelper.percentSaved(before: entry.before, after: entry.after))%")
-                    .font(.system(size: 11.5, weight: .semibold)).monospacedDigit()
-                    .foregroundStyle(Brand.pink)
+        // A real button, not a tap gesture: it takes the first click even while
+        // ShrinkRay isn't the active app.
+        Button {
+            guard let url = entry.currentURL else { location = nil; return }
+            NSWorkspace.shared.activateFileViewerSelecting([url])
+            onOpen()
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: entry.symbol)
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 20)
+                Text(location?.lastPathComponent ?? entry.name)
+                    .font(.system(size: 12.5))
+                    .lineLimit(1).truncationMode(.middle)
+                Spacer()
+                if gone {
+                    Text("Moved or deleted")
+                        .font(.system(size: 11)).foregroundStyle(.secondary)
+                } else if entry.after < entry.before {
+                    Text("−\(FileHelper.percentSaved(before: entry.before, after: entry.after))%")
+                        .font(.system(size: 11.5, weight: .semibold)).monospacedDigit()
+                        .foregroundStyle(Brand.pink)
+                }
             }
+            .opacity(gone ? 0.5 : 1)
+            .padding(.horizontal, 6).padding(.vertical, 4)
+            .background(RoundedRectangle(cornerRadius: 6)
+                .fill(hovering && !gone ? Color.accentColor.opacity(0.15) : .clear))
+            .contentShape(Rectangle())
         }
-        .padding(.horizontal, 6).padding(.vertical, 4)
-        .background(RoundedRectangle(cornerRadius: 6).fill(hovering ? Color.accentColor.opacity(0.15) : .clear))
-        .contentShape(Rectangle())
+        .buttonStyle(.plain)
+        .disabled(gone)
         .onHover { hovering = $0 }
-        .onTapGesture {
-            let url = URL(fileURLWithPath: entry.path)
-            if FileManager.default.fileExists(atPath: url.path) {
-                NSWorkspace.shared.activateFileViewerSelecting([url])
-                onOpen()
-            }
-        }
-        .help(entry.path)
+        .onAppear { location = entry.currentURL; looked = true }
+        .help(gone ? "No longer at \(entry.path)" : (location?.path ?? entry.path))
     }
 }
 

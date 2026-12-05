@@ -201,7 +201,8 @@ final class JobCenter: ObservableObject {
 
     private func record(_ job: Job, output: URL) {
         let entry = HistoryEntry(name: output.lastPathComponent, path: output.path, before: job.before,
-                                 after: job.after, date: Date(), symbol: job.symbol)
+                                 after: job.after, date: Date(), symbol: job.symbol,
+                                 bookmark: try? output.bookmarkData())
         history.insert(entry, at: 0)
         if history.count > 30 { history.removeLast(history.count - 30) }
         History.save(history)

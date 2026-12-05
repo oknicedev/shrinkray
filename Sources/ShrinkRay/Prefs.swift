@@ -287,6 +287,26 @@ struct HistoryEntry: Codable, Identifiable, Hashable {
     var after: Int64
     var date: Date
     var symbol: String
+    /// Finds the file again after it’s moved or renamed. Older entries have none.
+    var bookmark: Data?
+
+    /// Where the file is now, following moves and renames; nil once it's deleted or in the Trash.
+    var currentURL: URL? {
+        let fm = FileManager.default
+        if let bookmark {
+            var stale = false
+            if let url = try? URL(resolvingBookmarkData: bookmark, options: [.withoutUI, .withoutMounting],
+                                  bookmarkDataIsStale: &stale),
+               fm.fileExists(atPath: url.path), !Self.inTrash(url) {
+                return url
+            }
+        }
+        return fm.fileExists(atPath: path) ? URL(fileURLWithPath: path) : nil
+    }
+
+    private static func inTrash(_ url: URL) -> Bool {
+        url.pathComponents.contains { $0 == ".Trash" || $0 == ".Trashes" }
+    }
 }
 
 enum History {
