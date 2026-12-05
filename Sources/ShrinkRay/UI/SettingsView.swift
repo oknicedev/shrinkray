@@ -13,6 +13,8 @@ enum SettingsTab: Int, CaseIterable, Identifiable {
         case .about: return "About"
         }
     }
+    /// The window shows which app it belongs to, not just the tab.
+    var windowTitle: String { "ShrinkRay – \(title)" }
     var symbol: String {
         switch self {
         case .basics: return "gearshape"
@@ -43,7 +45,7 @@ final class SettingsWindowController: NSWindowController {
             }
             // Explicit size: otherwise the window is sized before SwiftUI lays out and
             // clips the form's margins and its first section under the toolbar.
-            host.title = tab.title
+            host.title = tab.windowTitle   // propagates to the window: "ShrinkRay – Tools"
             if let h = host as? NSHostingController<AnyView> { h.sizingOptions = [] }
             host.view.frame = NSRect(origin: .zero, size: Self.paneSize)
             host.preferredContentSize = Self.paneSize
@@ -76,7 +78,7 @@ final class SettingsWindowController: NSWindowController {
 
     func select(_ tab: SettingsTab) {
         tabs.selectedTabViewItemIndex = tab.rawValue
-        window?.title = tab.title
+        window?.title = tab.windowTitle
     }
 }
 
@@ -452,12 +454,12 @@ struct AboutPane: View {
             }
             .padding(.vertical, 8)
             HStack(spacing: 10) {
-                Button("oknice.dev") { NSWorkspace.shared.open(URL(string: "https://oknice.dev")!) }
+                Button("Visit ShrinkRay’s website") { NSWorkspace.shared.open(URL(string: "https://shrinkray.oknice.dev")!) }
                 Button("Replay the Intro") { AppDelegate.shared?.showOnboarding() }
             }
             UpdateStatusRow().padding(.top, 4)
             Spacer()
-            Text("Made with love by OK, nice! · Low drama, high five.")
+            Text("Made with love by [OK, nice!](https://oknice.dev) · Low drama, high five.")
                 .font(.caption).foregroundStyle(.secondary)
                 .padding(.bottom, 16)
         }
