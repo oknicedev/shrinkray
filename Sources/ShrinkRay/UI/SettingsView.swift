@@ -232,7 +232,7 @@ struct AdvancedPane: View {
                 Picker("Max resolution", selection: intBinding($maxEdge, edges)) { ForEach(edges) { Text($0.label).tag($0) } }
                 Picker("Frame rate", selection: intBinding($fpsCap, fps)) { ForEach(fps) { Text($0.label).tag($0) } }
                 Toggle(isOn: Binding(get: { crf > 0 }, set: { crf = $0 ? 22 : 0 })) {
-                    RowLabel("Custom quality (CRF)", "Lower is better and bigger. 18 is visually lossless, 23 great, 28 small.")
+                    RowLabel("Custom quality (CRF)", "Lower numbers mean higher quality and bigger files. 18 looks identical to the original, 23 is great for most videos and 28 makes small files that still look good.")
                 }
                 if crf > 0 {
                     LabeledContent("CRF \(crf)") {
