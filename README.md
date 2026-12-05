@@ -1,6 +1,6 @@
 # ShrinkRay
 
-**Drop it. Shrink it. Send it.** An OK, nice! menu bar app. Drag anything toward the top of your
+**[shrinkray.oknice.dev](https://shrinkray.oknice.dev)** · **Drop it. Shrink it. Send it.** An OK, nice! menu bar app. Drag anything toward the top of your
 screen, a drop card slides out, and you get back something smaller, ready to share.
 
 Built on QuickConvert's top-edge drop mechanism, rebuilt as a general optimizer.
@@ -36,7 +36,7 @@ needs **System Settings → Privacy & Security → Open Anyway** (once).
 **Or in Terminal**, which verifies the download and skips that dialog:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/oknicedev/shrinkray/main/scripts/install.sh | bash
+curl -fsSL https://shrinkray.oknice.dev/install.sh | bash
 ```
 
 **From source:** `scripts/build-app.sh --install`.

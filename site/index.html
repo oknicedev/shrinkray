@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ShrinkRay: drag it up, get it back smaller</title>
+<meta name="description" content="A free Mac menu bar app. Drag any file toward the top of your screen and get it back smaller: videos, images (losslessly), PDFs, decks, audio. Several files become one tidy zip.">
+<meta name="theme-color" content="#021A18">
+<link rel="canonical" href="https://shrinkray.oknice.dev/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://shrinkray.oknice.dev/">
+<meta property="og:title" content="ShrinkRay: drag it up, get it back smaller">
+<meta property="og:description" content="Drag any file toward the top of your Mac's screen. Get it back smaller, ready to send. Free and open source.">
+<meta property="og:image" content="https://shrinkray.oknice.dev/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://shrinkray.oknice.dev/og.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='14' fill='%2303211F'/%3E%3Crect x='14' y='14' width='36' height='36' rx='9' fill='none' stroke='%23FF2FB9' stroke-width='4'/%3E%3Crect x='21' y='21' width='22' height='22' rx='6' fill='none' stroke='%23FFB627' stroke-width='3.5'/%3E%3Crect x='28' y='28' width='8' height='8' rx='2' fill='%2312C9B6'/%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #021614; --bg-2: #03211F; --bg-3: #06302C;
+  --ink: #E9FFF9; --ink-2: rgba(233,255,249,.72); --ink-3: rgba(233,255,249,.5);
+  --line: rgba(233,255,249,.1); --card: rgba(233,255,249,.04); --card-2: rgba(233,255,249,.08);
+  --pink: #FF2FB9; --teal: #12C9B6; --amber: #FFB627;
+  --ray: linear-gradient(90deg, var(--pink), var(--amber));
+  --ray-full: linear-gradient(90deg, var(--pink), var(--amber), var(--teal));
+  --font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --snappy: cubic-bezier(.2,.9,.25,1.15);
+  --smooth: cubic-bezier(.22,1,.36,1);
+}
+* { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { background: var(--bg); color: var(--ink); font: 400 17px/1.55 var(--font); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+a { color: inherit; }
+img, svg { display: block; }
+button { font: inherit; color: inherit; }
+::selection { background: var(--pink); color: #fff; }
+.wrap { width: min(1160px, calc(100% - 40px)); margin: 0 auto; }
+.skip { position: absolute; left: -999px; top: 8px; z-index: 100; padding: 8px 14px; border-radius: 10px; background: var(--ink); color: var(--bg); }
+.skip:focus { left: 8px; }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; border-radius: 6px; }
+
+/* ───────────── Type ───────────── */
+h1, h2, h3 { letter-spacing: -.035em; line-height: 1.02; font-weight: 800; }
+h2 { font-size: clamp(36px, 5.4vw, 64px); }
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; font: 700 12px/1 var(--font); letter-spacing: .14em; text-transform: uppercase; color: var(--teal); }
+.eyebrow::before { content: ""; width: 18px; height: 2px; background: var(--ray); border-radius: 2px; }
+.lede { font-size: clamp(18px, 2vw, 21px); color: var(--ink-2); max-width: 60ch; }
+.grad { background: var(--ray); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.glitch { position: relative; display: inline-block; }
+.glitch::before, .glitch::after { content: attr(data-text); position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; }
+.glitch::before { color: var(--pink); transform: translateX(-.035em); opacity: .8; animation: gl-a 4.2s infinite steps(1); }
+.glitch::after { color: var(--teal); transform: translateX(.035em); opacity: .8; animation: gl-b 4.2s infinite steps(1); }
+.glitch > span { position: relative; z-index: 1; }
+@keyframes gl-a { 0%,88%,100% { transform: translateX(-.035em); clip-path: none; } 90% { transform: translate(-.09em,.02em); clip-path: inset(10% 0 55% 0); } 93% { transform: translate(.04em,-.02em); clip-path: inset(60% 0 8% 0); } 96% { transform: translateX(-.06em); clip-path: inset(30% 0 40% 0); } }
+@keyframes gl-b { 0%,88%,100% { transform: translateX(.035em); clip-path: none; } 90% { transform: translate(.08em,-.02em); clip-path: inset(50% 0 20% 0); } 93% { transform: translate(-.05em,.03em); clip-path: inset(5% 0 70% 0); } 96% { transform: translateX(.07em); clip-path: inset(70% 0 5% 0); } }
+
+/* ───────────── Buttons ───────────── */
+.btn { --h: 52px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: var(--h); padding: 0 24px; border-radius: 999px; border: 0; font-weight: 650; font-size: 16px; text-decoration: none; cursor: pointer; white-space: nowrap; transition: transform .2s var(--snappy), box-shadow .2s, background .2s; }
+.btn svg { width: 18px; height: 18px; }
+.btn:active { transform: scale(.97); }
+.btn-ray { color: #1b0716; background: linear-gradient(100deg, #ff5cc8, var(--pink) 30%, #ff8a5c 70%, var(--amber)); background-size: 160% 100%; box-shadow: 0 10px 40px -10px rgba(255,47,185,.7), inset 0 1px 0 rgba(255,255,255,.4); animation: shimmer 6s ease-in-out infinite; }
+.btn-ray:hover { transform: translateY(-2px); box-shadow: 0 16px 50px -10px rgba(255,47,185,.85), inset 0 1px 0 rgba(255,255,255,.4); }
+@keyframes shimmer { 50% { background-position: 100% 0; } }
+.btn-ghost { background: var(--card-2); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); }
+.btn-ghost:hover { background: rgba(233,255,249,.13); }
+.btn-sm { --h: 38px; padding: 0 16px; font-size: 14.5px; }
+
+/* ───────────── Nav ───────────── */
+.nav { position: fixed; inset: 0 0 auto; z-index: 50; transition: background .3s, box-shadow .3s; }
+.nav.scrolled { background: rgba(2,22,20,.72); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 1px 0 var(--line); }
+.nav .wrap { display: flex; align-items: center; gap: 28px; height: 64px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 19px; letter-spacing: -.02em; text-decoration: none; }
+.brand svg { width: 32px; height: 32px; }
+.nav-links { display: flex; gap: 24px; margin-left: auto; font-size: 15px; color: var(--ink-2); }
+.nav-links a { text-decoration: none; transition: color .2s; }
+.nav-links a:hover { color: var(--ink); }
+@media (max-width: 760px) { .nav-links { display: none; } .nav .btn { margin-left: auto; } }
+
+/* ───────────── Hero ───────────── */
+.hero { position: relative; min-height: min(100svh, 980px); display: grid; place-items: center; padding: 120px 0 80px; overflow: hidden; isolation: isolate; }
+#field { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
+.hero::after { content: ""; position: absolute; inset: auto 0 0; height: 220px; background: linear-gradient(transparent, var(--bg)); z-index: -1; pointer-events: none; }
+.hero-in { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 26px; position: relative; z-index: 2; }
+.hero h1 { font-size: clamp(50px, 9.4vw, 124px); }
+.hero h1 .line2 { display: block; }
+.hero .lede { margin: 0 auto; text-align: center; }
+.cta-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; font-size: 14px; color: var(--ink-3); }
+.meta span { display: inline-flex; align-items: center; gap: 6px; }
+.meta span::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--teal); }
+
+/* The mini "top of screen" in the hero where files fly in */
+.catcher { position: absolute; top: 76px; left: 50%; transform: translateX(-50%); z-index: 2; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px 0 10px; border-radius: 14px;
+  background: rgba(6,48,44,.66); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 0 0 1px var(--line), 0 20px 50px -20px rgba(0,0,0,.7); font-weight: 650; font-size: 14px; white-space: nowrap; transition: transform .25s var(--snappy), box-shadow .25s; }
+.catcher.gulp { transform: translateX(-50%) scale(1.08); box-shadow: 0 0 0 1.5px var(--pink), 0 0 40px -6px rgba(255,47,185,.7), 0 20px 50px -20px rgba(0,0,0,.7); }
+.catcher svg { width: 26px; height: 26px; }
+.catcher .saved { color: var(--teal); font-variant-numeric: tabular-nums; }
+.chip { position: absolute; left: 0; top: 0; z-index: 0; display: flex; align-items: center; gap: 8px; padding: 7px 12px 7px 8px; border-radius: 12px; background: rgba(233,255,249,.08); box-shadow: inset 0 0 0 1px var(--line); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: none; will-change: transform, opacity; }
+.chip i { width: 22px; height: 26px; border-radius: 5px; display: grid; place-items: center; font: 800 7.5px/1 var(--font); font-style: normal; letter-spacing: .02em; color: #fff; }
+.chip small { font-weight: 500; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.chip.out { background: rgba(18,201,182,.14); box-shadow: inset 0 0 0 1px rgba(18,201,182,.4); }
+.chip.out small { color: var(--teal); }
+.scroll-cue { position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%); font-size: 13px; color: var(--ink-3); display: flex; flex-direction: column; align-items: center; gap: 6px; text-decoration: none; }
+.scroll-cue::after { content: ""; width: 1px; height: 34px; background: linear-gradient(var(--teal), transparent); animation: cue 2s ease-in-out infinite; transform-origin: top; }
+@keyframes cue { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
+
+/* ───────────── Marquee ───────────── */
+.marquee { border-block: 1px solid var(--line); overflow: hidden; padding: 18px 0; background: rgba(6,48,44,.25); }
+.marquee-track { display: flex; gap: 46px; width: max-content; animation: marquee 48s linear infinite; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+.marquee span { display: inline-flex; align-items: baseline; gap: 10px; font-size: 16px; color: var(--ink-2); white-space: nowrap; }
+.marquee b { font-size: 22px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.marquee b.p { color: var(--pink); } .marquee b.t { color: var(--teal); } .marquee b.a { color: var(--amber); }
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+section { position: relative; scroll-margin-top: 64px; }
+.sec { padding: clamp(90px, 12vw, 150px) 0; }
+.sec-head { display: flex; flex-direction: column; gap: 16px; margin-bottom: 46px; }
+.sec-head.center { align-items: center; text-align: center; }
+.sec-head.center .lede { margin: 0 auto; }
+
+/* ───────────── Demo ───────────── */
+.stage-shell { position: relative; }
+.stage-shell::before { content: ""; position: absolute; inset: 8% 6% -8%; background: radial-gradient(60% 60% at 30% 40%, rgba(255,47,185,.32), transparent 70%), radial-gradient(60% 60% at 75% 60%, rgba(18,201,182,.3), transparent 70%); filter: blur(60px); z-index: -1; }
+.screen { position: relative; aspect-ratio: 16 / 10; width: min(100%, calc((100svh - 150px) * 1.6)); min-width: min(100%, 640px); margin: 0 auto; border-radius: 18px; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: pan-y;
+  background: #0b1f2a; box-shadow: 0 0 0 1px rgba(233,255,249,.14), 0 0 0 9px #0a0d0f, 0 0 0 10px rgba(233,255,249,.12), 0 60px 120px -30px rgba(0,0,0,.8);
+  container-type: inline-size; }
+@media (max-width: 720px) { .screen { aspect-ratio: 3 / 4; width: 100%; box-shadow: 0 0 0 1px rgba(233,255,249,.14), 0 0 0 6px #0a0d0f, 0 40px 80px -30px rgba(0,0,0,.8); } }
+.wall { position: absolute; inset: 0; background:
+  radial-gradient(70% 90% at 15% 110%, #ff2fb9aa, transparent 60%),
+  radial-gradient(60% 80% at 100% 100%, #ffb627 0%, transparent 55%),
+  radial-gradient(90% 90% at 70% 0%, #12c9b6cc, transparent 60%),
+  linear-gradient(160deg, #0f4b52, #1c1240 70%); }
+.wall::after { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.08) 1px, transparent 1.4px); background-size: 14px 14px; mask-image: linear-gradient(transparent 30%, #000); -webkit-mask-image: linear-gradient(transparent 30%, #000); }
+.menubar { position: absolute; inset: 0 0 auto; height: 26px; display: flex; align-items: center; gap: 16px; padding: 0 12px; font-size: 12.5px; font-weight: 500; color: #fff; background: rgba(20,20,30,.28); backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6); z-index: 6; }
+.menubar b { font-weight: 700; }
+.menubar .dot { width: 13px; height: 13px; border-radius: 50%; background: rgba(255,255,255,.9); }
+.menubar .right { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+.menubar .sr-ico { width: 16px; height: 16px; position: relative; }
+.menubar .sr-ico.busy svg { animation: spin 1.2s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.menubar svg { width: 16px; height: 16px; }
+@media (max-width: 560px) { .menubar .hide-s { display: none; } }
+
+.icon { position: absolute; left: 0; top: 0; width: 92px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px; border: 0; background: none; cursor: grab; touch-action: none; border-radius: 8px; z-index: 2;
+  transition: transform .45s var(--smooth), opacity .3s; }
+.icon:focus-visible { outline-offset: 0; }
+.icon .art { width: 54px; height: 64px; position: relative; filter: drop-shadow(0 4px 8px rgba(0,0,0,.35)); transition: transform .2s var(--snappy); }
+.icon:hover .art { transform: translateY(-2px); }
+.icon .name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 100%; padding: 1px 5px; border-radius: 4px; font-size: 11.5px; line-height: 1.25; font-weight: 600; color: #fff; text-align: center; text-shadow: 0 1px 2px rgba(0,0,0,.6); overflow-wrap: anywhere; }
+.icon .size { font-size: 10.5px; font-weight: 600; color: rgba(255,255,255,.75); text-shadow: 0 1px 2px rgba(0,0,0,.6); font-variant-numeric: tabular-nums; }
+.icon.sel .art { filter: drop-shadow(0 4px 8px rgba(0,0,0,.35)) brightness(.85); }
+.icon.sel .art::after { content: ""; position: absolute; inset: -5px; border-radius: 6px; background: rgba(255,255,255,.18); z-index: -1; }
+.icon.sel .name { background: #2a6bd8; text-shadow: none; }
+.icon.lifted { opacity: .35; }
+.icon.result .size { color: #7ff5e6; }
+.icon.pop { animation: pop .6s var(--snappy); }
+@keyframes pop { 0% { transform: var(--pos) scale(.2); opacity: 0; } 60% { transform: var(--pos) scale(1.12); opacity: 1; } 100% { transform: var(--pos) scale(1); } }
+@container (max-width: 640px) { .icon { width: 76px; } .icon .art { width: 42px; height: 50px; } .icon .name { font-size: 10px; } .icon .size { font-size: 9.5px; } }
+
+.doc { position: absolute; inset: 0; }
+.doc .sheet { position: absolute; inset: 0; background: #fff; border-radius: 3px 14px 3px 3px; clip-path: polygon(0 0, 72% 0, 100% 20%, 100% 100%, 0 100%); }
+.doc .fold { position: absolute; right: 0; top: 0; width: 28%; height: 20%; background: linear-gradient(225deg, transparent 50%, #d9dee3 50%); border-bottom-left-radius: 3px; }
+.doc .lbl { position: absolute; left: 50%; bottom: 14%; transform: translateX(-50%); padding: 2px 5px; border-radius: 3px; font: 800 9px/1.1 var(--font); color: #fff; letter-spacing: .03em; }
+.doc .glyph { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); width: 46%; height: 34%; }
+.folder { position: absolute; inset: 14% 0 6%; }
+.folder::before { content: ""; position: absolute; left: 0; top: -9%; width: 42%; height: 20%; border-radius: 4px 4px 0 0; background: #4fb6ef; }
+.folder::after { content: ""; position: absolute; inset: 0; border-radius: 4px 6px 6px 6px; background: linear-gradient(#75cbff, #3fa6e6); box-shadow: inset 0 1px 0 rgba(255,255,255,.5); }
+.zipart .sheet { background: linear-gradient(#f4f4f6, #dfe2e6); }
+.zipart .zipper { position: absolute; left: 50%; top: 4%; transform: translateX(-50%); width: 14%; height: 58%; background: repeating-linear-gradient(#9aa3ad 0 3px, #f4f4f6 3px 6px); border-radius: 2px; }
+
+/* Drop card, as in the app: slides out below the menu bar */
+.card { position: absolute; top: 26px; left: 50%; width: min(440px, 80%); height: 86px; z-index: 5; transform: translate(-50%, -130%); opacity: 0; transition: transform .38s var(--snappy), opacity .25s; pointer-events: none; }
+.card.show { transform: translate(-50%, 10px); opacity: 1; }
+.card.peek { transform: translate(-50%, -40%); opacity: .9; }
+.card-in { position: absolute; inset: 0; display: flex; align-items: center; gap: 14px; padding: 0 18px; border-radius: 18px; overflow: hidden;
+  background: rgba(30,36,44,.72); backdrop-filter: blur(30px) saturate(1.8); -webkit-backdrop-filter: blur(30px) saturate(1.8); color: #fff;
+  box-shadow: 0 0 0 .5px rgba(255,255,255,.25), 0 24px 50px -16px rgba(0,0,0,.6); transition: box-shadow .2s, transform .2s var(--snappy); }
+.card.target .card-in { box-shadow: 0 0 0 2px transparent, 0 24px 50px -16px rgba(0,0,0,.6); transform: scale(1.04); }
+.card.target .card-in::before { content: ""; position: absolute; inset: 0; border-radius: 18px; padding: 2px; background: var(--ray-full); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.card .t { font-size: 18px; font-weight: 800; letter-spacing: -.02em; }
+.card .s { font-size: 12.5px; color: rgba(255,255,255,.7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .txt { min-width: 0; flex: 1; }
+.card .kinds { display: flex; gap: 4px; }
+.card .kinds span { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; background: rgba(255,255,255,.1); font-size: 13px; }
+.card .split { position: absolute; inset: 0; display: none; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px; }
+.card.multi .single { visibility: hidden; }
+.card.multi .split { display: grid; }
+.card .half { display: flex; align-items: center; gap: 10px; padding: 0 12px; border-radius: 13px; background: rgba(255,255,255,.06); transition: background .15s, transform .15s var(--snappy); min-width: 0; }
+.card .half.on { background: linear-gradient(120deg, rgba(255,47,185,.55), rgba(255,182,39,.45)); transform: scale(1.02); }
+.card .half b { display: block; font-size: 15px; }
+.card .half small { display: block; font-size: 11px; color: rgba(255,255,255,.75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .half em { font-style: normal; font-size: 20px; }
+.card.gulp .card-in { animation: gulp .5s var(--snappy); }
+@keyframes gulp { 40% { transform: scale(1.1); } }
+@container (max-width: 640px) { .card { height: 70px; } .card .t { font-size: 15px; } .card .half small { display: none; } .card .kinds { display: none; } }
+
+.ray-glyph { width: 38px; height: 38px; flex: none; }
+.ray-glyph rect { transform-box: fill-box; transform-origin: center; }
+.active .ray-glyph .r1 { animation: rg 1.1s linear infinite; }
+.active .ray-glyph .r2 { animation: rg 1.1s linear infinite -.37s; }
+.active .ray-glyph .r3 { animation: rg 1.1s linear infinite -.74s; }
+@keyframes rg { 0% { transform: scale(1); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(.3); opacity: 0; } }
+
+/* Drag ghost */
+.ghost { position: absolute; left: 0; top: 0; z-index: 8; pointer-events: none; width: 60px; height: 70px; transition: opacity .2s; }
+.ghost .art { position: absolute; inset: 0; filter: drop-shadow(0 10px 18px rgba(0,0,0,.45)); }
+.ghost .art + .art { transform: translate(6px, -5px) rotate(6deg); z-index: -1; opacity: .9; }
+.ghost .art + .art + .art { transform: translate(12px, -10px) rotate(12deg); z-index: -2; opacity: .8; }
+.ghost .count { position: absolute; right: -8px; top: -8px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #ff3b30; color: #fff; font: 700 12px/22px var(--font); text-align: center; }
+.ghost.suck { transition: transform .45s cubic-bezier(.6,0,.8,.4), opacity .45s; opacity: 0; }
+
+/* HUD */
+.hud { position: absolute; right: 12px; top: 36px; width: min(320px, 70%); z-index: 7; padding: 12px; border-radius: 16px; color: #fff;
+  background: rgba(30,36,44,.74); backdrop-filter: blur(30px) saturate(1.8); -webkit-backdrop-filter: blur(30px) saturate(1.8); box-shadow: 0 0 0 .5px rgba(255,255,255,.25), 0 24px 50px -16px rgba(0,0,0,.6);
+  transform: translateY(-14px) scale(.96); opacity: 0; transition: transform .35s var(--snappy), opacity .25s; pointer-events: none; }
+.hud.show { transform: none; opacity: 1; }
+.hud-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.hud-head .ray-glyph { width: 28px; height: 28px; }
+.hud-head b { font-size: 14px; font-weight: 800; }
+.hud-head small { display: block; font-size: 11.5px; color: rgba(255,255,255,.7); white-space: nowrap; }
+.hud-head .badge { margin-left: auto; }
+.badge { padding: 4px 9px; border-radius: 999px; font: 800 13px/1 var(--font); color: #062b26; background: linear-gradient(180deg, #7ff5e6, var(--teal)); box-shadow: 0 4px 14px -4px rgba(18,201,182,.8); font-variant-numeric: tabular-nums; animation: badge .5s var(--snappy); }
+@keyframes badge { from { transform: scale(.3); opacity: 0; } }
+.row { display: grid; grid-template-columns: 26px 1fr auto; gap: 4px 10px; align-items: center; padding: 7px 4px; border-top: 1px solid rgba(255,255,255,.08); }
+.row .mini { width: 22px; height: 26px; border-radius: 5px; display: grid; place-items: center; font: 800 7px/1 var(--font); font-style: normal; color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
+.row .nm { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .st { grid-column: 2 / 4; font-size: 11px; color: rgba(255,255,255,.65); font-variant-numeric: tabular-nums; }
+.row .pc { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; color: rgba(255,255,255,.7); }
+.row .pc.good { color: #7ff5e6; }
+.bar { grid-column: 2 / 4; height: 4px; border-radius: 2px; background: rgba(255,255,255,.12); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; border-radius: 2px; background: repeating-linear-gradient(-45deg, var(--pink) 0 6px, var(--amber) 6px 12px); background-size: 17px 100%; animation: stripe .6s linear infinite; transition: width .2s linear; }
+@keyframes stripe { to { background-position: 17px 0; } }
+.glitch-s { position: relative; display: inline-block; text-shadow: -1px 0 rgba(255,47,185,.8), 1px 0 rgba(18,201,182,.8); }
+
+.sparks { position: absolute; inset: 0; pointer-events: none; z-index: 9; overflow: hidden; }
+.spark { position: absolute; width: 8px; height: 8px; border-radius: 50%; }
+
+.hint { position: absolute; z-index: 4; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 6px; font-weight: 700; font-size: 13px; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.6); transition: opacity .4s; }
+.hint svg { width: 28px; height: 60px; animation: bob 1.6s ease-in-out infinite; filter: drop-shadow(0 2px 4px rgba(0,0,0,.5)); }
+@keyframes bob { 50% { transform: translateY(-10px); } }
+.hint.gone { opacity: 0; }
+
+.demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 26px; margin-top: 34px; }
+.counter { display: flex; align-items: baseline; gap: 12px; }
+.counter b { font-size: clamp(34px, 5vw, 52px); font-weight: 800; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.counter span { color: var(--ink-3); font-size: 14.5px; }
+.tips { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; font-size: 13.5px; color: var(--ink-2); }
+.tips span { padding: 6px 12px; border-radius: 999px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+kbd { font: 600 12px/1 var(--font); padding: 2px 6px; border-radius: 5px; background: var(--card-2); box-shadow: inset 0 -1px 0 rgba(0,0,0,.4), inset 0 0 0 1px var(--line); }
+
+/* ───────────── File types ───────────── */
+.types { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+.type { position: relative; padding: 22px; border-radius: 22px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; transition: transform .3s var(--snappy), background .3s; }
+.type:hover { transform: translateY(-4px); background: rgba(233,255,249,.06); }
+.type h3 { font-size: 21px; letter-spacing: -.02em; margin: 14px 0 6px; }
+.type p { font-size: 14.5px; color: var(--ink-2); }
+.type .ext { display: flex; flex-wrap: wrap; gap: 5px; padding-right: 88px; }
+.type .ext span { padding: 3px 8px; border-radius: 6px; font: 700 11px/1.3 var(--mono); background: var(--card-2); color: var(--ink-2); }
+.meter { margin-top: 18px; display: grid; gap: 6px; }
+.meter .m { display: grid; grid-template-columns: 52px 1fr 64px; gap: 10px; align-items: center; font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.meter .m b { font-weight: 600; text-align: right; color: var(--ink-2); }
+.meter .track { height: 8px; border-radius: 4px; background: var(--card-2); overflow: hidden; }
+.meter .track i { display: block; height: 100%; border-radius: 4px; width: var(--w); background: rgba(233,255,249,.35); transform-origin: left; transform: scaleX(0); transition: transform 1.1s var(--smooth); }
+.meter .m.after .track i { background: var(--ray); }
+.meter .m.after b { color: var(--teal); }
+.type.in .track i { transform: scaleX(1); }
+.type.in .m.after .track i { transition-delay: .35s; }
+.type .big { position: absolute; right: 18px; top: 18px; font-size: 28px; font-weight: 800; letter-spacing: -.04em; color: var(--teal); }
+.type.wide { grid-column: span 2; }
+@media (max-width: 600px) { .type.wide { grid-column: auto; } }
+
+/* ───────────── Promise ───────────── */
+.promise { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border-radius: 24px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
+.promise > div { background: var(--bg); padding: 28px 24px; }
+.promise svg { width: 30px; height: 30px; margin-bottom: 16px; }
+.promise h3 { font-size: 19px; letter-spacing: -.02em; margin-bottom: 6px; }
+.promise p { font-size: 14.5px; color: var(--ink-2); }
+@media (max-width: 900px) { .promise { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 520px) { .promise { grid-template-columns: 1fr; } }
+
+/* ───────────── Settings peek ───────────── */
+.peek { display: grid; grid-template-columns: 1fr 1.1fr; gap: 56px; align-items: center; }
+@media (max-width: 900px) { .peek { grid-template-columns: 1fr; } }
+.prefs { border-radius: 16px; overflow: hidden; background: #1e2328; color: #f2f2f2; box-shadow: 0 0 0 1px rgba(255,255,255,.12), 0 40px 90px -30px rgba(0,0,0,.8); font-size: 13.5px; }
+.prefs-bar { display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 16px; background: #2a2f35; border-bottom: 1px solid rgba(0,0,0,.4); }
+.prefs-bar i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; } .prefs-bar i:nth-child(2) { background: #febc2e; } .prefs-bar i:nth-child(3) { background: #28c840; }
+.prefs-bar span { margin: 0 auto; font-weight: 700; font-size: 13px; padding-right: 50px; }
+.prefs-body { padding: 18px; display: grid; gap: 14px; }
+.group { border-radius: 10px; background: #2a2f35; box-shadow: 0 0 0 .5px rgba(255,255,255,.08); }
+.group > div { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.group > div + div { border-top: 1px solid rgba(255,255,255,.07); }
+.group label { flex: 1; }
+.group small { display: block; color: rgba(255,255,255,.55); font-size: 12px; margin-top: 2px; }
+.seg { display: inline-flex; padding: 2px; border-radius: 8px; background: rgba(255,255,255,.08); }
+.seg button { border: 0; background: none; padding: 4px 12px; border-radius: 6px; font-size: 12.5px; font-weight: 500; cursor: pointer; color: #f2f2f2; transition: background .2s; }
+.seg button[aria-pressed="true"] { background: #646a72; box-shadow: 0 1px 2px rgba(0,0,0,.4); }
+.switch { width: 38px; height: 22px; border-radius: 11px; border: 0; padding: 0; background: rgba(255,255,255,.18); position: relative; cursor: pointer; transition: background .2s; flex: none; }
+.switch::after { content: ""; position: absolute; left: 2px; top: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.4); transition: transform .25s var(--snappy); }
+.switch[aria-checked="true"] { background: #0a84ff; }
+.switch[aria-checked="true"]::after { transform: translateX(16px); }
+.est { display: grid; gap: 10px; margin-top: 26px; }
+.est-row { display: grid; grid-template-columns: 110px 1fr 74px; gap: 14px; align-items: center; font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.est-row .track { height: 14px; border-radius: 7px; background: var(--card-2); overflow: hidden; }
+.est-row .track i { display: block; height: 100%; border-radius: 7px; background: rgba(233,255,249,.35); transition: width .6s var(--snappy); }
+.est-row.after .track i { background: var(--ray); }
+.est-row b { text-align: right; color: var(--ink); }
+.est-note { font-size: 14px; color: var(--ink-3); min-height: 2.6em; }
+
+/* ───────────── Install ───────────── */
+.install { position: relative; border-radius: 32px; padding: clamp(36px, 6vw, 72px); overflow: hidden; isolation: isolate; text-align: center; background: linear-gradient(160deg, #06302c, #021614 60%); box-shadow: 0 0 0 1px var(--line); }
+.install::before { content: ""; position: absolute; inset: -40% -10% auto; height: 120%; z-index: -1; background: radial-gradient(40% 50% at 30% 50%, rgba(255,47,185,.35), transparent 70%), radial-gradient(40% 50% at 70% 50%, rgba(18,201,182,.35), transparent 70%); filter: blur(40px); animation: drift 12s ease-in-out infinite alternate; }
+@keyframes drift { to { transform: translateX(6%) rotate(6deg); } }
+.install .app-ico { width: 116px; height: 116px; margin: 0 auto 26px; animation: float 5s ease-in-out infinite; filter: drop-shadow(0 30px 40px rgba(0,0,0,.5)); }
+@keyframes float { 50% { transform: translateY(-10px) rotate(-2deg); } }
+.install h2 { margin-bottom: 14px; }
+.install .lede { margin: 0 auto 30px; }
+.term { max-width: 760px; margin: 26px auto 0; text-align: left; border-radius: 16px; background: #011110; box-shadow: 0 0 0 1px var(--line), 0 30px 60px -30px rgba(0,0,0,.8); overflow: hidden; }
+.term-top { display: flex; align-items: center; gap: 7px; padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: 12.5px; color: var(--ink-3); }
+.term-top i { width: 11px; height: 11px; border-radius: 50%; background: rgba(233,255,249,.15); }
+.term-top span { margin-left: 8px; }
+.term-box { display: flex; align-items: center; gap: 12px; padding: 16px 16px 16px 18px; }
+.term-box code { flex: 1; min-width: 0; font: 500 14.5px/1.5 var(--mono); color: var(--ink); overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+.term-box code::before { content: "$ "; color: var(--teal); }
+.copy { flex: none; }
+.copy.done { background: rgba(18,201,182,.25); }
+.term-out { padding: 0 18px 16px; font: 13px/1.7 var(--mono); color: var(--ink-3); min-height: 0; }
+.term-out .ok { color: var(--teal); }
+.term-out .ar { color: var(--amber); }
+.small-print { margin-top: 22px; font-size: 14px; color: var(--ink-3); }
+.small-print a { color: var(--ink-2); }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; max-width: 900px; margin: 40px auto 0; text-align: left; counter-reset: s; }
+.steps li { list-style: none; counter-increment: s; padding: 18px 18px 18px 58px; position: relative; border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); font-size: 14.5px; color: var(--ink-2); }
+.steps li::before { content: counter(s); position: absolute; left: 18px; top: 17px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 800 13px/1 var(--font); color: #1b0716; background: var(--ray); }
+.steps b { color: var(--ink); }
+@media (max-width: 760px) { .steps { grid-template-columns: 1fr; } }
+
+/* ───────────── FAQ ───────────── */
+.faq { max-width: 820px; margin: 0 auto; display: grid; gap: 10px; }
+.faq details { border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+.faq summary { cursor: pointer; list-style: none; padding: 18px 22px; font-weight: 650; display: flex; justify-content: space-between; gap: 20px; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; color: var(--teal); font-size: 22px; line-height: 1; transition: transform .3s var(--snappy); }
+.faq details[open] summary::after { transform: rotate(45deg); }
+.faq details p { padding: 0 22px 20px; color: var(--ink-2); font-size: 15.5px; }
+
+/* ───────────── Footer ───────────── */
+footer { border-top: 1px solid var(--line); padding: 36px 0 50px; font-size: 14px; color: var(--ink-3); }
+footer .wrap { display: flex; gap: 28px 56px; align-items: flex-start; }
+footer .foot-text { flex: 1; display: flex; flex-wrap: wrap; gap: 14px 28px; justify-content: space-between; }
+footer .foot-text p { max-width: 640px; }
+footer .foot-text a { color: var(--ink-2); }
+@media (max-width: 720px) { footer .wrap { flex-direction: column; } }
+/* The oknice.dev mark, styled as on oknice.dev. The fonts (SIL Open Font License) are subsets from Google Fonts
+   holding only the letters of "oknice.dev" and "Low drama, high five.", inlined so the page makes no outside requests. */
+@font-face { font-family: "Urbanist OKN"; font-weight: 800; font-display: swap; src: url(data:font/woff2;base64,d09GMgABAAAAAAU8AA8AAAAACaQAAAThAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGhwbggYcHgZgP1NUQVREAGQRCAqGHIUdCxwAATYCJAM0BCAFhEwHIBsGCMjEp6dt/2eXSy8mPxojCtBeI8FsBpFK43c38aL7/nA/00VipEXjgAc2o/239Vu3VVxEiJyfHX67iPQq8nvA7gbdRl8wADjwbpZJMSBcSgQpB8Wby3A5ssE0NLb3QkLkAfwVXWaDywZJYKUMCVhIwGRYXIO63Ht4CBKIAfo/3UO30t/oB3QPh6yTBf1tyAjdB7g1VmHoVnqcoa0J0zVelP4PBOf5gFtDt9J72jj0OH0FGwEz8+NYCEAgghgSSCFfC8rXh+zMOhkIwEIIPlExzD4FCADF63EA7ID5S3Ep6FVC/AIVSiZUkne8D3kG7BcoZAcVchkhrFzwDLA/qFqCMNIbHdDGd3fiG6jgE1vOcYRc0swcUXnuLy4JdggDlAVQMCuUsKh0KMllv3HOo1ZNnikLU5VRgqCyLJOyf3arAUYqUJ2qbU2oxIDHI9BlYhBTtL0KuTDABDPs8K0KMvQZmu0EuouupU/Rx+nj9FF6f8/T9V4GDKWIDlBBZS4GWHdEcI9BIOqWwQ2zALJ3CEgfO9vPZQi54ryYi6WEuyAuRsxxQ0uxC7bopSh3XzAouy0cZq6NRCLy20N9vW+FZbcFg7gmFJLfHllSLHDMN5VOZlLt3O2RCHNtGLPU2vbkUKg36slQiP8xkjcVDM4rnhPvtKQQcfHccC+4JYXIqJhdIpxQ6SHcoqLv74bTe9kQrgkGg8PjjIzlFhVjE4q+2zAES9BLl6KLzxyGdFIF6eTnM4OQPDKInzXHb2wY+9sJf2DTnTftu9fW8dUt93yoNy797WyYOH7jhs7EzJpZXu2qr9M4Z/nqrI4klHjXKCFco5xfeXPLgPVL/T336L+0WvVf3nMPXNQ6cHPzKsldDVa+2tfcUu218g28na8lRjTX+ew88i4aQbT/XusX+X8w3PK2em28/6PfSxt1GTX5AwU7L6rR3nDwFdOVr35b2dWfU1TYn6PthPj6HcodSlxY9b9l4Z6hn7EnZXyu/zHU3re8rMwvKeztLSgu7iso6C3JVyJ+hxItV9xU0mZ9x2R6Z8gpC7NOgHIf5UvKBx8dX2NoqHDW81qXob6y2sCrnQ1NWoehFgrD+d/vSD3+2vHX0rDqIrVOp6nQ6dVqvb5Co9chYcuIVt+l0VhUXa2zC6LUJ9sjBnduG34mLnz1u4TO4yuu2BEd904sVcomorVHJQLxP6XlVS889pW37dqno5bPrT3HyZclpc/ezz4l2/MkLT96bu3p9+TLV//pCsEOzArOQEs2Q0smoWUJfCxBgLQiQEwIZNvIh9AyGyDMrH92EeaeHsgpMAgxRiDsz0c+Zc9DjzVEpFzuOUYZaRgk44CGRRQ2aQRQ45WlpFojxMW4SyNCMubVUShFsYcZx5dOUhnmpRop4iBzp7CXAbphhxVTsIFHAB64YLM62GHBLFrg4XotMGEGA59JzYg5eKzhHjjghhp57GFuzMAFExzwwI1cuL4JFuTCDheMyEMXGtGOPrgwPQrPBPdqOaPV+mGAq+3mdtigQgFyUYR8akpgrEEbeHSjc979UbvJG+GFBVNwoU2peuthhwML67Gt9j+pUIh8FKIAKvRiDgaoenHrqF475mHADJephXenYA/cbmrl9F3LGGGqzHgx/TnDOWCeV3PBgIXClfNGwYwPnhDWo0+gEDoAAAA=) format("woff2"); }
+@font-face { font-family: "Atkinson OKN"; font-weight: 400; font-display: swap; src: url(data:font/woff2;base64,d09GMgABAAAAAAZEAA4AAAAAC3AAAAXxAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGiIbgjIcLgZgAHwRCAqJWIddCyQAATYCJANCBCAFhDwHIBtaCVEU84FMI2Xh/P3gAd+ZPslwV8tJiuDCSsSBjQ+5BPHf5owBDAPiz2ooz5oDV87CqZ1mO2kdbHdSONuT8Du/Rf6kX/d3sGpMbXA84PhXIrFyE76EFQEXcDypCgkOgIWsqqx1FUbWmB6xM0HXa3NoRAAumldi8NUWgjLKVZGDi9G7HcYzF2Pl6o076V3XWdPEK5srdrW6MRcZTo9oU01nq2ylpsJEZiUP4ohUmHfV6TRjY4P+b8ft9d94Hv2LaP+tf4f+RX81J65/0x8jAHjWwqacvz5Fhu4IDBSSbLPF2wxyoHAtxPBJkOE1SfFkrMMK6knksMlCxjOKoUz0u6RII0iBv8+mDyaG/gubXqQYSJr+ajCt33tasolMVO8PyfDEtGVM9hXnEhiVgXxCsZ6Z7iK+YJqQzJqKPLfOvr5+x+Ytm1fxLB57jYePfc4VjIfFCI/NLOJPeaVAXs0mmTf35kmIIpP6bF+6Ywif8ZjIZDZSQQMttNHJXrIm+oTVnD2f0l/pb/TX+mF9vb5WX6Wv1JfrSwDn9OoFQmsyAr8Hd4R5oFzcBdKazTfJUkj6K4Wq512mIf0B9lC3rzugWx8v3ce1j+vdPVOWSrvKSpknnOg2WIXCiSecnDpBWcpMkQ3i54WfJPkbYid4c3DugUSVIihGQ5zcnWGulCRChOGbFN/KBnEs/CRRpWiSULIYZZ3cnWGulAg/doKQYlQRxLHwk0SVIu4Xe+51UaRKb0zI3hmekPKff9sJwmeV4Qgl/AfeUAonuBUUjqwI4veH5q96TZUSIe4MHRTc/GB4QumdRPjx21pOWYp7lFqkY/jx0z0PyFODp4X/jCo9RfHJk8y8VIbKTll9yMSJHNhqZZ2coBiG9Lr9mB7ItmiTpwiCD9Vv3wJQlCiKJ4tiCfTW0YkYH91/fO+N1Ygn439Me/XI1XezLulnL1qQPqt4Kj8jPyMbMWfWRR0I7csEx/eCl0Uquv2TwhaGO7rGjG4xQLtiw2yuzjyOgOMzuQlziFHxfroKol6p0iVyN8pc1tbgiOm1Dzs6peB/kVmwW2eFw9ZZgt1sY5WR/+hLw5BcMcnWBKKssstLhoRYPJQjyVAuHgsJoL6ImUyZ5/hZ56wpBGWLK60Mltcva9Z63U0t0k3DuLrDedMHVVen6re8u6fxGMgfQxAFdLZdJqNX3ybBg+Ph+GOg4oaYqb3zsK/2/b9W2uj3ucYFFTZT1mydxnLWqVmLyRZUjqulHbfmZRYsLcW/4bTTidNfcQeT4HkmCTz70B9XUOVM+CfwVtSOl5C/1A53mCsBe+kGCsNgAwYxjIL0MTfcPQA8A0RNwOVTmSxuxd8PSKyP+CfwVtSOl5IPlEYyzJWgdryUfKA09oS5ElBVJOtrpgiJAKFEoIi+ZpkMNVOEWIBQLFAEapb6uyAu40hSxkG8q5MqfxyFA8+AA0vuixmJ6IiyHBruGp96B06dLCRXrlyxMnmyALZvKyQy0/qnRYVpmWmJrQV68rbJ24B8jXJh/ls9xmONvIeB7sZF11KjBmYHyoVB2UEDs7+u9qB/QJzhj/v/yKmZhf+VZ4wfu+KftrwzKz3v3u/O1y9r23KMfTzZR5F2he7IOrA1Vb987BHLOUC+s7vMMF30BzmIjTLNaDmT0XIQo8UcMnIqo+UIVou+TDLWsVqOZbTYyWrxGMizxfxbjGY03MF6UKCMnZjgJOu+cmqPRJfZTQ1Wil0lE4wX65kkLRYyg838zkzm8yCzWE0rs5nLbHNauR/q2cUu2uliPlOYonRX0UkD7eyyRZPpMjfzOF6/to4pbGE1G1nGLppooJUu2mhlLftpp4ZOmqmhjgYqbf8kttfNu5V8BZ3kxgGHFed7TGMyU5nKbBaIIOKyWirYzS7aqIeu34XHWPbM2vtcJjODcYjX56mavClUp2czW9jMKhYwMqO2SATVr6CNdvY/Y6p7+l6P6QLCvMdyOq86WzPxtA7Mu4sGEU8F7f42avFYRgtwcwNVVDBxXqCKyZfsPkHfz7x7DwA=) format("woff2"); }
+.okmark { display: block; flex: none; color: var(--ink); text-decoration: none; }
+.okmark b { display: block; font: 800 clamp(22px, 2.6vw, 34px)/.95 "Urbanist OKN", system-ui, sans-serif; letter-spacing: -.035em; }
+.okmark b span { color: #FF2FB9; }
+.okmark small { display: block; margin-top: .6em; font: 400 14px/1.45 "Atkinson OKN", system-ui, sans-serif; opacity: .8; max-width: 30ch; }
+@media (max-width: 720px) { .okmark small { font-size: 13px; } }
+
+.toast { position: fixed; left: 50%; bottom: 24px; z-index: 80; transform: translate(-50%, 30px); opacity: 0; padding: 10px 18px; border-radius: 999px; background: var(--ink); color: var(--bg); font-weight: 650; font-size: 14.5px; transition: transform .3s var(--snappy), opacity .25s; pointer-events: none; }
+.toast.show { transform: translate(-50%, 0); opacity: 1; }
+
+@supports (animation-timeline: view()) {
+  .reveal { animation: reveal linear both; animation-timeline: view(); animation-range: entry 5% cover 26%; }
+  @keyframes reveal { from { opacity: 0; transform: translateY(40px) scale(.98); } }
+  .stage-shell { animation: tilt linear both; animation-timeline: view(); animation-range: entry 0% cover 38%; }
+  @keyframes tilt { from { transform: perspective(1600px) rotateX(16deg) scale(.92); opacity: .4; } }
+}
+.offscreen, .offscreen * { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+  .reveal, .stage-shell { animation: none !important; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#demo">Skip to the live demo</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- App icon, redrawn from scripts/assets/draw.swift (1024 grid). -->
+    <symbol id="sr-icon" viewBox="0 0 1024 1024">
+      <defs>
+        <linearGradient id="sr-bg" x1="100" y1="100" x2="924" y2="924" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#064A44"/><stop offset=".5" stop-color="#03211F"/><stop offset="1" stop-color="#011513"/></linearGradient>
+        <radialGradient id="sr-hi" cx="512" cy="100" r="600" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+        <radialGradient id="sr-fade" cx="512" cy="512" r="420" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+        <pattern id="sr-dots-p" width="34" height="68" patternUnits="userSpaceOnUse"><circle cx="0" cy="0" r="9" fill="#FF2FB9"/><circle cx="34" cy="0" r="9" fill="#FF2FB9"/><circle cx="17" cy="34" r="9" fill="#FF2FB9"/><circle cx="0" cy="68" r="9" fill="#FF2FB9"/><circle cx="34" cy="68" r="9" fill="#FF2FB9"/></pattern>
+        <pattern id="sr-dots-t" width="34" height="68" patternUnits="userSpaceOnUse"><circle cx="0" cy="0" r="9" fill="#12C9B6"/><circle cx="34" cy="0" r="9" fill="#12C9B6"/><circle cx="17" cy="34" r="9" fill="#12C9B6"/><circle cx="0" cy="68" r="9" fill="#12C9B6"/><circle cx="34" cy="68" r="9" fill="#12C9B6"/></pattern>
+        <mask id="sr-mask"><rect x="100" y="100" width="824" height="824" fill="url(#sr-fade)"/></mask>
+        <filter id="sr-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="sr-sh" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#000" flood-opacity=".4"/></filter>
+        <clipPath id="sr-clip"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
+      </defs>
+      <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#sr-bg)" filter="url(#sr-sh)"/>
+      <g clip-path="url(#sr-clip)" opacity=".42" mask="url(#sr-mask)">
+        <rect x="100" y="100" width="412" height="824" fill="url(#sr-dots-p)"/>
+        <rect x="512" y="100" width="412" height="824" fill="url(#sr-dots-t)"/>
+      </g>
+      <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#sr-hi)"/>
+      <rect x="252" y="252" width="520" height="520" rx="125" fill="none" stroke="#FF2FB9" stroke-width="34" opacity=".55" transform="translate(-9 0)"/>
+      <rect x="252" y="252" width="520" height="520" rx="125" fill="none" stroke="#12C9B6" stroke-width="34" opacity=".55" transform="translate(9 0)"/>
+      <rect x="252" y="252" width="520" height="520" rx="125" fill="none" stroke="#E6FFF8" stroke-width="34" filter="url(#sr-glow)"/>
+      <rect x="322" y="322" width="380" height="380" rx="91" fill="none" stroke="#FFB627" stroke-width="28" filter="url(#sr-glow)"/>
+      <rect x="387" y="387" width="250" height="250" rx="60" fill="none" stroke="#FF2FB9" stroke-width="22" filter="url(#sr-glow)"/>
+      <rect x="452" y="452" width="120" height="120" rx="26" fill="#12C9B6" filter="url(#sr-glow)"/>
+    </symbol>
+    <symbol id="ray" viewBox="0 0 40 40">
+      <rect class="r1" x="3" y="3" width="34" height="34" rx="9" fill="none" stroke="#FF2FB9" stroke-width="2.6"/>
+      <rect class="r2" x="8.5" y="8.5" width="23" height="23" rx="6.5" fill="none" stroke="#FFB627" stroke-width="2.4"/>
+      <rect class="r3" x="13" y="13" width="14" height="14" rx="4" fill="none" stroke="#FF2FB9" stroke-width="2.2"/>
+      <rect x="16.5" y="16.5" width="7" height="7" rx="2" fill="#12C9B6"/>
+    </symbol>
+    <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-gh" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  </defs>
+</svg>
+
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="ShrinkRay home"><svg aria-hidden="true"><use href="#sr-icon"/></svg>ShrinkRay</a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#demo">Try it</a>
+      <a href="#what">What it shrinks</a>
+      <a href="#honest">How it works</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/oknicedev/shrinkray">GitHub</a>
+    </nav>
+    <a class="btn btn-ray btn-sm" href="#install">Get it free</a>
+  </div>
+</header>
+
+<main id="top">
+<section class="hero" aria-labelledby="h1">
+  <canvas id="field" aria-hidden="true"></canvas>
+  <div class="catcher" id="catcher" aria-hidden="true"><svg><use href="#ray"/></svg><span>Drop to shrink</span><span class="saved" id="catcherSaved"></span></div>
+  <div id="chips" aria-hidden="true" style="position:absolute;inset:0;z-index:1;opacity:.9"></div>
+  <div class="wrap hero-in">
+    <span class="eyebrow">A free menu bar app for Mac</span>
+    <h1 id="h1"><span class="glitch" data-text="Drag it up."><span>Drag it up.</span></span><span class="line2">Get it back <span class="grad">smaller.</span></span></h1>
+    <p class="lede">Fling any file toward the top of your screen. A drop card slides out, catches it and hands back something lighter, ready to send. Videos, photos, PDFs, decks, audio, whole folders.</p>
+    <div class="cta-row">
+      <a class="btn btn-ray" href="#install" data-download><svg aria-hidden="true"><use href="#i-dl"/></svg>Download for Mac</a>
+      <a class="btn btn-ghost" href="#demo">Try it in your browser</a>
+    </div>
+    <div class="meta"><span>Free &amp; open source</span><span>macOS 14+</span><span>Apple silicon &amp; Intel</span><span>Works offline</span></div>
+  </div>
+  <a class="scroll-cue" href="#demo">play with it</a>
+</section>
+
+<div class="marquee" aria-label="Typical savings">
+  <div class="marquee-track" id="marquee">
+    <span><b class="p">−86%</b> screen recording</span>
+    <span><b class="t">−70%</b> pitch deck</span>
+    <span><b class="a">−82%</b> WAV interview</span>
+    <span><b class="p">−58%</b> PNG, lossless</span>
+    <span><b class="t">−81%</b> SVG logo</span>
+    <span><b class="a">1 zip</b> from 40 files</span>
+    <span><b class="p">0</b> pixels changed</span>
+    <span><b class="t">−55%</b> TIFF → PNG</span>
+    <span><b class="a">0</b> uploads</span>
+  </div>
+</div>
+
+<!-- ───────────── Demo ───────────── -->
+<section class="sec" id="demo" aria-labelledby="demo-h">
+  <div class="wrap">
+    <div class="sec-head center reveal">
+      <span class="eyebrow">Live demo</span>
+      <h2 id="demo-h">Go on. <span class="grad">Drag something up.</span></h2>
+      <p class="lede">This is a pretend Mac. Grab a file, pull it toward the menu bar and let go on the card. Pick several (<kbd>⇧</kbd>-click) and you get to choose: one zip, or shrink each.</p>
+    </div>
+    <div class="stage-shell">
+      <div class="screen" id="screen" role="application" aria-label="Pretend Mac desktop. Files can be dragged to the top, or focused and shrunk with Enter.">
+        <div class="wall"></div>
+        <div class="menubar">
+          <span class="dot" aria-hidden="true"></span><b>Finder</b><span class="hide-s">File</span><span class="hide-s">Edit</span><span class="hide-s">View</span><span class="hide-s">Go</span>
+          <div class="right">
+            <span class="sr-ico" id="srIco" title="ShrinkRay"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="3.5" fill="none" stroke="#fff" stroke-width="1.5"/><rect x="5" y="5" width="6" height="6" rx="1.6" fill="#fff"/></svg></span>
+            <svg class="hide-s" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13.2 1.6 6.4a9 9 0 0 1 12.8 0Z" fill="#fff"/></svg>
+            <svg class="hide-s" viewBox="0 0 22 16" aria-hidden="true" style="width:22px"><rect x="1" y="4" width="17" height="8" rx="2.4" fill="none" stroke="#fff" stroke-opacity=".6"/><rect x="2.5" y="5.5" width="11" height="5" rx="1.2" fill="#fff"/><rect x="19" y="6.5" width="1.6" height="3" rx=".8" fill="#fff" fill-opacity=".6"/></svg>
+            <span id="clock"></span>
+          </div>
+        </div>
+        <div class="card" id="card" aria-hidden="true">
+          <div class="card-in">
+            <div class="single" style="display:contents">
+              <svg class="ray-glyph"><use href="#ray"/></svg>
+              <div class="txt"><div class="t">Drop to shrink</div><div class="s" id="cardSub">Video → MP4</div></div>
+              <div class="kinds" id="cardKinds"></div>
+            </div>
+            <div class="split">
+              <div class="half" data-half="zip"><em>🗜️</em><div style="min-width:0"><b>Zip ’em</b><small id="zipSub">3 files → one .zip</small></div></div>
+              <div class="half" data-half="each"><em>✨</em><div style="min-width:0"><b>Shrink each</b><small>one by one, side by side</small></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="hud" id="hud" aria-hidden="true">
+          <div class="hud-head"><svg class="ray-glyph"><use href="#ray"/></svg><div><b id="hudTitle">Shrinking…</b><small id="hudSub">1 file</small></div><span id="hudBadge"></span></div>
+          <div id="hudRows"></div>
+        </div>
+        <div id="icons"></div>
+        <div class="hint" id="hint" aria-hidden="true"><svg viewBox="0 0 28 60"><path d="M14 58V6m0 0L3 17m11-11 11 11" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>drag a file up here</div>
+        <div class="sparks" id="sparks"></div>
+      </div>
+    </div>
+    <div class="demo-bar">
+      <div class="counter"><b id="total">0 KB</b><span>saved in this demo<br><span id="totalFiles">nothing shrunk yet</span></span></div>
+      <div class="tips"><span><kbd>⇧</kbd>-click to pick several</span><span>Try the folder</span><span>Shrink a result again 😏</span><button class="btn btn-ghost btn-sm" id="reset" type="button">Reset desktop</button></div>
+    </div>
+    <p class="sr-only" id="announce" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></p>
+  </div>
+</section>
+
+<!-- ───────────── What it shrinks ───────────── -->
+<section class="sec" id="what" aria-labelledby="what-h" style="padding-top:20px">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow">What it shrinks</span>
+      <h2 id="what-h">One gesture.<br>The right trick for every file.</h2>
+      <p class="lede">ShrinkRay looks at what you dropped and picks the tool a pro would. You don't choose codecs. You just let go.</p>
+    </div>
+    <div class="types">
+      <article class="type wide reveal">
+        <span class="big">−86%</span>
+        <div class="ext"><span>mov</span><span>mp4</span><span>mkv</span><span>webm</span><span>avi</span></div>
+        <h3>Videos</h3>
+        <p>Re-encoded to an MP4 that plays everywhere: H.264 or HEVC through ffmpeg when it's installed, Apple's hardware encoder when it isn't. HDR is tone mapped, rotation baked in, and it starts streaming instantly. If it wouldn't get meaningfully smaller, you keep the original.</p>
+        <div class="meter"><div class="m"><span>before</span><div class="track"><i style="--w:100%"></i></div><b>248 MB</b></div><div class="m after"><span>after</span><div class="track"><i style="--w:14%"></i></div><b>34.7 MB</b></div></div>
+      </article>
+      <article class="type reveal">
+        <span class="big">−58%</span>
+        <div class="ext"><span>png</span><span>jpg</span><span>gif</span></div>
+        <h3>Images, lossless</h3>
+        <p>The ImageOptim recipe: oxipng, jpegtran and gifsicle. Not one pixel changes. Junk metadata goes, colour profiles stay.</p>
+        <div class="meter"><div class="m"><span>before</span><div class="track"><i style="--w:100%"></i></div><b>4.2 MB</b></div><div class="m after"><span>after</span><div class="track"><i style="--w:42%"></i></div><b>1.8 MB</b></div></div>
+      </article>
+      <article class="type reveal">
+        <span class="big">−70%</span>
+        <div class="ext"><span>pptx</span><span>docx</span><span>xlsx</span><span>key</span><span>epub</span></div>
+        <h3>Decks &amp; docs</h3>
+        <p>Every image inside is optimized, then the file is repacked at maximum compression. It still opens exactly the same.</p>
+        <div class="meter"><div class="m"><span>before</span><div class="track"><i style="--w:100%"></i></div><b>38.4 MB</b></div><div class="m after"><span>after</span><div class="track"><i style="--w:30%"></i></div><b>11.5 MB</b></div></div>
+      </article>
+      <article class="type reveal">
+        <span class="big">−82%</span>
+        <div class="ext"><span>wav</span><span>aiff</span></div>
+        <h3>Audio</h3>
+        <p>To AAC at 256 kbps (you won't hear the difference) or Apple Lossless (bit-perfect, about 45% smaller).</p>
+        <div class="meter"><div class="m"><span>before</span><div class="track"><i style="--w:100%"></i></div><b>92.1 MB</b></div><div class="m after"><span>after</span><div class="track"><i style="--w:18%"></i></div><b>16.7 MB</b></div></div>
+      </article>
+      <article class="type reveal">
+        <span class="big">−18%</span>
+        <div class="ext"><span>pdf</span></div>
+        <h3>PDFs</h3>
+        <p>Lossless restructuring by default. Want more? Downsample images to 150 or 72 dpi with Ghostscript.</p>
+        <div class="meter"><div class="m"><span>before</span><div class="track"><i style="--w:100%"></i></div><b>14.8 MB</b></div><div class="m after"><span>after</span><div class="track"><i style="--w:82%"></i></div><b>12.1 MB</b></div></div>
+      </article>
+      <article class="type reveal">
+        <span class="big">−81%</span>
+        <div class="ext"><span>svg</span><span>tiff</span><span>bmp</span><span>heic</span></div>
+        <h3>The odd ones</h3>
+        <p>SVGs lose editor junk. TIFF and BMP become pixel-identical PNGs. HEIC can turn into JPEG for people without iPhones.</p>
+        <div class="meter"><div class="m"><span>before</span><div class="track"><i style="--w:100%"></i></div><b>48 KB</b></div><div class="m after"><span>after</span><div class="track"><i style="--w:19%"></i></div><b>9 KB</b></div></div>
+      </article>
+      <article class="type wide reveal">
+        <span class="big">1 zip</span>
+        <div class="ext"><span>folders</span><span>several files</span><span>anything else</span></div>
+        <h3>Many files? One tidy zip.</h3>
+        <p>Drop a pile and the card splits in two: <b>Zip ’em</b> or <b>Shrink each</b>. Zips come out clean, with no .DS_Store or __MACOSX litter, the contents optimized losslessly on the way in, and Finder opens with the zip already selected.</p>
+        <div class="meter"><div class="m"><span>before</span><div class="track"><i style="--w:100%"></i></div><b>56.0 MB</b></div><div class="m after"><span>after</span><div class="track"><i style="--w:55%"></i></div><b>31.0 MB</b></div></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── Honest ───────────── -->
+<section class="sec" id="honest" aria-labelledby="honest-h" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head center reveal">
+      <span class="eyebrow">Low drama</span>
+      <h2 id="honest-h">Smaller, never worse.</h2>
+      <p class="lede">A compressor you have to double-check isn't saving you time. So ShrinkRay is careful by default.</p>
+    </div>
+    <div class="promise reveal">
+      <div><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="5" width="18" height="21" rx="3" fill="none" stroke="#12C9B6" stroke-width="2"/><rect x="9" y="3" width="18" height="21" rx="3" fill="#03211F" stroke="#FF2FB9" stroke-width="2"/></svg><h3>Originals stay put</h3><p>You get <i>name (optimized)</i> next to the original. Prefer replacing? The original goes to the Trash, never into the void.</p></div>
+      <div><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M4 22 12 12l5 6 4-4 5 8Z" fill="none" stroke="#FFB627" stroke-width="2" stroke-linejoin="round"/><circle cx="21" cy="8" r="3" fill="#12C9B6"/></svg><h3>Lossless where it counts</h3><p>Images, PDFs and documents are only repacked. Checksums prove BMP and TIFF conversions are pixel-identical.</p></div>
+      <div><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M15 4v14m0 0-6-6m6 6 6-6" fill="none" stroke="#FF2FB9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 25h20" stroke="#12C9B6" stroke-width="2.2" stroke-linecap="round"/></svg><h3>Never bigger</h3><p>If the result isn't meaningfully smaller, ShrinkRay throws it away and says so. No "optimized" files that grew.</p></div>
+      <div><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="6" y="13" width="18" height="13" rx="3" fill="none" stroke="#12C9B6" stroke-width="2"/><path d="M10 13V9a5 5 0 0 1 10 0v4" fill="none" stroke="#FFB627" stroke-width="2"/></svg><h3>Nothing leaves your Mac</h3><p>All the work happens on your machine, with open-source tools. No account, no upload, no tracking.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── Settings peek ───────────── -->
+<section class="sec" aria-labelledby="peek-h" style="padding-top:0">
+  <div class="wrap peek">
+    <div class="reveal">
+      <span class="eyebrow">Simple settings</span>
+      <h2 id="peek-h" style="margin:16px 0">Three choices.<br>Then forget it exists.</h2>
+      <p class="lede">The defaults are good. When you want control, it's there: codecs, image modes, PDF strength, zip contents, replace or keep. Try the quality picker:</p>
+      <div class="est" aria-live="polite">
+        <div class="est-row"><span>Recording</span><div class="track"><i style="width:100%"></i></div><b>248 MB</b></div>
+        <div class="est-row after"><span id="estName">Balanced</span><div class="track"><i id="estBar" style="width:14%"></i></div><b id="estSize">34.7 MB</b></div>
+        <p class="est-note" id="estNote">Looks like the original at a fraction of the size. Keeps resolution up to 4K.</p>
+      </div>
+    </div>
+    <div class="prefs reveal" aria-label="ShrinkRay Settings preview">
+      <div class="prefs-bar"><i></i><i></i><i></i><span>General</span></div>
+      <div class="prefs-body">
+        <div class="group">
+          <div><label>Video quality<small>How hard to squeeze</small></label>
+            <div class="seg" role="group" aria-label="Video quality" id="seg">
+              <button type="button" data-q="compact" aria-pressed="false">Compact</button><button type="button" data-q="balanced" aria-pressed="true">Balanced</button><button type="button" data-q="pristine" aria-pressed="false">Pristine</button>
+            </div></div>
+          <div><label>Images<small>Lossless keeps every pixel</small></label><div class="seg" role="group" aria-label="Images"><button type="button" aria-pressed="true">Lossless</button><button type="button" aria-pressed="false">Smaller</button></div></div>
+        </div>
+        <div class="group">
+          <div><label>Several files<small>What the card does by default</small></label><div class="seg" role="group" aria-label="Several files"><button type="button" aria-pressed="true">Zip</button><button type="button" aria-pressed="false">Each</button></div></div>
+          <div><label>Replace the original<small>Originals go to the Trash</small></label><button class="switch" role="switch" aria-checked="false" aria-label="Replace the original"></button></div>
+          <div><label>Play a sound when done<small>A little “tink”</small></label><button class="switch" role="switch" aria-checked="true" aria-label="Play a sound when done"></button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── Install ───────────── -->
+<section class="sec" id="install" aria-labelledby="install-h" style="padding-top:0">
+  <div class="wrap">
+    <div class="install reveal">
+      <svg class="app-ico" aria-hidden="true"><use href="#sr-icon"/></svg>
+      <h2 id="install-h">Get <span class="glitch" data-text="ShrinkRay"><span>ShrinkRay</span></span></h2>
+      <p class="lede">Free, open source, about 4 MB. It sits in your menu bar and uses nothing until you drop something.</p>
+      <div class="cta-row">
+        <a class="btn btn-ray" id="dmgBtn" href="https://github.com/oknicedev/shrinkray/releases/latest/download/ShrinkRay.dmg"><svg aria-hidden="true"><use href="#i-dl"/></svg>Download ShrinkRay.dmg</a>
+        <a class="btn btn-ghost" href="https://github.com/oknicedev/shrinkray"><svg aria-hidden="true"><use href="#i-gh"/></svg>Source on GitHub</a>
+      </div>
+      <div class="term" role="group" aria-label="Install with Terminal">
+        <div class="term-top"><i></i><i></i><i></i><span>Or paste this into Terminal. It verifies the download and skips the security dialog.</span></div>
+        <div class="term-box"><code id="installCmd">curl -fsSL https://shrinkray.oknice.dev/install.sh | bash</code><button class="btn btn-ghost btn-sm copy" id="copyBtn" type="button"><svg aria-hidden="true"><use href="#i-copy"/></svg>Copy</button></div>
+        <div class="term-out" id="termOut" aria-hidden="true"></div>
+      </div>
+      <p class="small-print">macOS 14 Sonoma or later · Apple silicon and Intel · <a href="https://shrinkray.oknice.dev/install.sh">Read the install script</a> · Updates install from inside the app</p>
+      <ol class="steps">
+        <li><b>Open the DMG</b> and drag ShrinkRay onto Applications.</li>
+        <li><b>First launch only:</b> if macOS says it can't check the app, open <b>System Settings → Privacy &amp; Security</b> and click <b>Open Anyway</b>. (The Terminal command skips this.)</li>
+        <li><b>Drag any file</b> to the top of your screen. OK, nice!</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── FAQ ───────────── -->
+<section class="sec" id="faq" aria-labelledby="faq-h" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head center reveal"><span class="eyebrow">Questions</span><h2 id="faq-h">Fair questions.</h2></div>
+    <div class="faq reveal">
+      <details><summary>Does it need ffmpeg?</summary><p>No. Without it, videos go through Apple's built-in hardware encoder, which is fast and good. With ffmpeg (a one-click, roughly 90 MB opt-in in Settings) files come out about 30% smaller at the same quality. If you already have ffmpeg through Homebrew, ShrinkRay finds and uses it.</p></details>
+      <details><summary>What gets installed on first launch?</summary><p>A handful of small open-source helpers: oxipng, pngquant, gifsicle and qpdf, through Homebrew if you have it, or downloaded straight into ShrinkRay's own folder if you don't. Bigger tools such as ffmpeg and Ghostscript are always opt-in.</p></details>
+      <details><summary>Where does the smaller file go?</summary><p>Next to the original, as <i>name (optimized)</i>. Files dragged out of Photos or Mail land in Downloads. Zips are revealed in Finder. You can switch to replacing originals, which moves them to the Trash.</p></details>
+      <details><summary>Is it really lossless for images?</summary><p>By default, yes: PNGs are recompressed with oxipng and JPEGs are rewritten with jpegtran, which reorganizes the data without decoding it. Not one pixel changes. There's an optional "Smaller" mode that uses pngquant for much smaller PNGs with a reduced palette.</p></details>
+      <details><summary>What if I don't like the drop zone at the top?</summary><p>You can also drop files on the menu bar icon, or open them with ShrinkRay from Finder. There's even a command line: <code>ShrinkRay --optimize file.mov</code>.</p></details>
+      <details><summary>Why does macOS warn me the first time?</summary><p>ShrinkRay isn't notarized by Apple yet, so the first launch from the DMG needs one click in Privacy &amp; Security. The Terminal command above installs without that dialog: it downloads from GitHub over HTTPS and checks the checksum, the bundle ID and the code signature first.</p></details>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="okmark" href="https://oknice.dev" aria-label="oknice.dev: Low drama, high five."><b>oknice<span>.</span>dev</b><small>Low drama, high five.</small></a>
+    <div class="foot-text">
+      <p>© 2026 <a href="https://oknice.dev">OK, Nice!</a> · <a href="https://github.com/oknicedev/shrinkray/blob/main/LICENSE">MIT License</a> · Provided “as is”, without warranty of any kind. The demo above is an illustration with sample numbers; nothing you drag leaves your browser.</p>
+      <p>ShrinkRay builds on great open-source tools: ffmpeg, oxipng, pngquant, jpegtran, gifsicle, qpdf and Ghostscript.</p>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = (s, el = document) => el.querySelector(s);
+const fmt = b => {
+  if (b < 1e3) return Math.round(b) + " B";
+  if (b < 1e6) return Math.round(b / 1e3) + " KB";
+  if (b < 1e9) return (b / 1e6 >= 100 ? Math.round(b / 1e6) : (b / 1e6).toFixed(1)) + " MB";
+  return (b / 1e9).toFixed(2) + " GB";
+};
+const MB = 1e6, KB = 1e3;
+
+/* ───────────── Nav ───────────── */
+const nav = $("#nav");
+addEventListener("scroll", () => nav.classList.toggle("scrolled", scrollY > 20), { passive: true });
+
+/* ───────────── Pause endless animations off screen ───────────── */
+const visible = new Map();
+const io = new IntersectionObserver(es => es.forEach(e => {
+  e.target.classList.toggle("offscreen", !e.isIntersecting);
+  visible.set(e.target, e.isIntersecting);
+}), { rootMargin: "100px" });
+document.querySelectorAll(".hero, .marquee, .install, #screen").forEach(el => io.observe(el));
+
+/* ───────────── Hero halftone field: dots shrink under the "ray" ───────────── */
+(() => {
+  const cv = $("#field"), ctx = cv.getContext("2d"), hero = $(".hero");
+  let w, h, dpr, mx = -1e4, my = -1e4, tx = -1e4, ty = -1e4, lastMove = 0;
+  const resize = () => { dpr = Math.min(2, devicePixelRatio || 1); w = hero.clientWidth; h = hero.clientHeight; cv.width = w * dpr; cv.height = h * dpr; };
+  resize(); addEventListener("resize", resize);
+  hero.addEventListener("pointermove", e => { const r = hero.getBoundingClientRect(); tx = e.clientX - r.left; ty = e.clientY - r.top; lastMove = performance.now(); });
+  hero.addEventListener("pointerleave", () => { lastMove = 0; });
+  const sp = 22;
+  function frame(t) {
+    requestAnimationFrame(frame);
+    if (visible.get(hero) === false) return;
+    const s = t / 1000;
+    // Idle: the ray wanders by itself.
+    if (performance.now() - lastMove > 2500) { tx = w * (.5 + .34 * Math.sin(s * .37)); ty = h * (.45 + .25 * Math.sin(s * .53 + 1)); }
+    mx += (tx - mx) * .08; my += (ty - my) * .08;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const rows = Math.ceil(h / sp) + 1, cols = Math.ceil(w / sp) + 2;
+    for (let r = 0; r < rows; r++) {
+      const y = r * sp, off = r % 2 ? sp / 2 : 0;
+      for (let c = 0; c < cols; c++) {
+        let x = c * sp + off - sp;
+        const dx = x - mx, dy = y - my, d = Math.hypot(dx, dy);
+        const pull = Math.max(0, 1 - d / 260);
+        // dots are drawn toward the ray and shrink as they get close
+        x -= dx * pull * .18; const yy = y - dy * pull * .18;
+        const wave = .5 + .5 * Math.sin(d * .03 - s * 1.6);
+        const fall = Math.max(0, 1 - y / (h * 1.05));
+        let rad = sp * .3 * (.35 + .65 * wave) * (.3 + .7 * fall) * (1 - pull * .85);
+        if (rad < .4) continue;
+        const left = x / w;
+        const col = pull > .25 ? "18,201,182" : left < .5 ? "255,47,185" : "255,182,39";
+        ctx.fillStyle = `rgba(${col},${(.06 + .22 * fall * wave + pull * .5).toFixed(3)})`;
+        ctx.beginPath(); ctx.arc(x, yy, rad, 0, 6.283); ctx.fill();
+      }
+    }
+    // the ray itself: a soft teal core
+    const g = ctx.createRadialGradient(mx, my, 0, mx, my, 120);
+    g.addColorStop(0, "rgba(18,201,182,.22)"); g.addColorStop(1, "rgba(18,201,182,0)");
+    ctx.fillStyle = g; ctx.fillRect(mx - 120, my - 120, 240, 240);
+  }
+  if (!reduced) requestAnimationFrame(frame); else { mx = w / 2; my = h / 2; frame(0); }
+})();
+
+/* ───────────── Hero chips: files fly up into the catcher and come back smaller ───────────── */
+const KINDS = {
+  video: { c: "#7b5cff", l: "MOV", e: "🎬" }, image: { c: "#12a38f", l: "PNG", e: "🖼️" }, jpg: { c: "#e0782c", l: "JPG", e: "📷" },
+  deck: { c: "#d24726", l: "PPTX", e: "📊" }, audio: { c: "#ff2fb9", l: "WAV", e: "🎧" }, pdf: { c: "#e5322d", l: "PDF", e: "📄" },
+  svg: { c: "#ffb627", l: "SVG", e: "✏️" }, tiff: { c: "#3b82c4", l: "TIFF", e: "🖼️" }, doc: { c: "#2b6cdf", l: "DOCX", e: "📝" },
+  folder: { c: "#3fa6e6", l: "", e: "📁" }, zip: { c: "#8a94a0", l: "ZIP", e: "🗜️" }, mp4: { c: "#7b5cff", l: "MP4", e: "🎬" }, m4a: { c: "#ff2fb9", l: "M4A", e: "🎧" },
+};
+(() => {
+  if (reduced) return;
+  const host = $("#chips"), hero = $(".hero"), catcher = $("#catcher"), savedEl = $("#catcherSaved");
+  const pool = [
+    ["Screen Recording.mov", 248 * MB, .14, "mp4", "video"], ["Pitch Deck.pptx", 38.4 * MB, .3, "deck", "deck"], ["interview.wav", 92.1 * MB, .18, "m4a", "audio"],
+    ["hero-shot.png", 4.2 * MB, .42, "image", "image"], ["logo.svg", 48 * KB, .19, "svg", "svg"], ["scan.tiff", 22 * MB, .45, "image", "tiff"],
+    ["Brief.docx", 9.1 * MB, .36, "doc", "doc"], ["contract.pdf", 14.8 * MB, .82, "pdf", "pdf"], ["Product demo.mov", 612 * MB, .12, "mp4", "video"],
+  ];
+  let saved = 0, i = 0;
+  const chip = (name, size, kind, out) => {
+    const el = document.createElement("div");
+    el.className = "chip" + (out ? " out" : "");
+    const k = KINDS[kind];
+    el.innerHTML = `<i style="background:${k.c}">${k.l || "▤"}</i>${name} <small>${fmt(size)}</small>`;
+    host.appendChild(el); return el;
+  };
+  function launch() {
+    if (visible.get(hero) === false || document.hidden) return;
+    const [name, size, ratio, outKind, kind] = pool[i++ % pool.length];
+    const W = hero.clientWidth, H = hero.clientHeight;
+    const el = chip(name, size, kind);
+    const cr = catcher.getBoundingClientRect(), hr = hero.getBoundingClientRect();
+    const endX = cr.left - hr.left + cr.width / 2, endY = cr.top - hr.top + cr.height / 2;
+    const side = Math.random() < .5 ? -1 : 1;
+    const sx = W / 2 + side * (W * (.22 + Math.random() * .25)), sy = H + 20;
+    const cx = sx + side * 60, cy = H * .35;
+    const t0 = performance.now(), dur = 2600 + Math.random() * 800;
+    const ew = el.offsetWidth, eh = el.offsetHeight;
+    (function step(now) {
+      const t = Math.min(1, (now - t0) / dur), e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      const x = (1 - e) * (1 - e) * sx + 2 * (1 - e) * e * cx + e * e * endX;
+      const y = (1 - e) * (1 - e) * sy + 2 * (1 - e) * e * cy + e * e * endY;
+      const sc = 1 - Math.max(0, (t - .75) / .25) * .8;
+      el.style.transform = `translate(${x - ew / 2}px, ${y - eh / 2}px) scale(${sc})`;
+      el.style.opacity = t < .1 ? t * 10 : sc;
+      if (t < 1) return requestAnimationFrame(step);
+      el.remove();
+      catcher.classList.add("gulp"); setTimeout(() => catcher.classList.remove("gulp"), 260);
+      saved += size * (1 - ratio); savedEl.textContent = "· saved " + fmt(saved);
+      const outName = name.replace(/\.[^.]+$/, "") + " (optimized)." + (outKind === "mp4" ? "mp4" : outKind === "m4a" ? "m4a" : name.split(".").pop() === "tiff" ? "png" : name.split(".").pop());
+      const o = chip(outName, size * ratio, outKind, true);
+      const ow = o.offsetWidth, oh = o.offsetHeight, dir = -side, t1 = performance.now();
+      (function fall(now) {
+        const t = Math.min(1, (now - t1) / 1700), e = 1 - Math.pow(1 - t, 3);
+        o.style.transform = `translate(${endX - ow / 2 + dir * e * W * .18}px, ${endY - oh / 2 + 30 + e * 90}px)`;
+        o.style.opacity = t < .15 ? t / .15 : 1 - Math.max(0, (t - .55) / .45);
+        if (t < 1) requestAnimationFrame(fall); else o.remove();
+      })(t1);
+    })(t0);
+  }
+  setTimeout(launch, 500);
+  setInterval(launch, 1900);
+})();
+
+/* ───────────── Demo ───────────── */
+(() => {
+  const screen = $("#screen"), iconsEl = $("#icons"), card = $("#card"), hud = $("#hud"), hint = $("#hint");
+  const clock = $("#clock");
+  const tick = () => { const d = new Date(); clock.textContent = d.toLocaleDateString(undefined, { weekday: "short" }) + " " + d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }); };
+  tick(); setInterval(tick, 15000);
+
+  // name, kind, size, result size, result ext/kind, note shown in the HUD, seconds
+  const START = [
+    { name: "Screen Recording.mov", kind: "video", size: 248 * MB, out: 34.7 * MB, outExt: "mp4", outKind: "mp4", note: "H.264 · 1080p · CRF 22", secs: 3.2, desc: "Video → MP4, H.264" },
+    { name: "hero-shot.png", kind: "image", size: 4.2 * MB, out: 1.8 * MB, note: "oxipng · lossless", secs: 1.2, desc: "PNG → lossless" },
+    { name: "Pitch Deck.pptx", kind: "deck", size: 38.4 * MB, out: 11.5 * MB, note: "23 images optimized · repacked", secs: 1.8, desc: "Deck → images optimized" },
+    { name: "interview.wav", kind: "audio", size: 92.1 * MB, out: 16.7 * MB, outExt: "m4a", outKind: "m4a", note: "AAC 256 kbps", secs: 1.6, desc: "Audio → AAC 256 kbps" },
+    { name: "contract.pdf", kind: "pdf", size: 14.8 * MB, out: 12.1 * MB, note: "qpdf · lossless restructure", secs: 1.1, desc: "PDF → lossless restructure" },
+    { name: "IMG_2041.jpg", kind: "jpg", size: 6.3 * MB, out: 5.9 * MB, note: "jpegtran · progressive · lossless", secs: .9, desc: "JPEG → lossless" },
+    { name: "logo.svg", kind: "svg", size: 48 * KB, out: 9 * KB, note: "editor junk removed", secs: .6, desc: "SVG → minified" },
+    { name: "scan.tiff", kind: "tiff", size: 22 * MB, out: 9.8 * MB, outExt: "png", outKind: "image", note: "→ PNG · pixel-identical", secs: 1.4, desc: "TIFF → identical PNG" },
+    { name: "Brand assets", kind: "folder", size: 56 * MB, out: 31 * MB, outExt: "zip", outKind: "zip", note: "40 files · images optimized · zipped", secs: 2.2, desc: "Folder → one clean .zip", count: 40 },
+  ];
+  let files = [], nextId = 1, saved = 0, shrunk = 0, used = false;
+
+  const artHTML = (kind) => {
+    if (kind === "folder") return `<div class="folder"></div>`;
+    const k = KINDS[kind] || KINDS.zip;
+    if (kind === "zip") return `<div class="doc zipart"><div class="sheet"></div><div class="fold"></div><div class="zipper"></div><span class="lbl" style="background:${k.c}">ZIP</span></div>`;
+    return `<div class="doc"><div class="sheet"></div><div class="fold"></div><div class="glyph" style="display:grid;place-items:center;font-size:20px">${k.e}</div><span class="lbl" style="background:${k.c}">${k.l}</span></div>`;
+  };
+
+  function reset() {
+    files = START.map(f => ({ ...f, id: nextId++ }));
+    saved = 0; shrunk = 0; updateTotals();
+    layout(true); render();
+  }
+
+  // Desktop icons fill columns from the top right, like Finder.
+  function slots() {
+    const W = screen.clientWidth, H = screen.clientHeight, small = W < 640;
+    const cw = small ? 80 : 104, rh = small ? 100 : 118, top = 38, right = 10;
+    const perCol = Math.max(1, Math.floor((H - top - 10) / rh));
+    return i => ({ x: W - right - cw - Math.floor(i / perCol) * cw + (cw - (small ? 76 : 92)) / 2, y: top + (i % perCol) * rh });
+  }
+  function layout(force) {
+    const at = slots();
+    const taken = new Set();
+    files.forEach(f => { if (f.free && !force) taken.add(f.slot); });
+    let i = 0;
+    files.forEach(f => {
+      if (f.free && !force) return;
+      while (taken.has(i)) i++;
+      f.slot = i; taken.add(i); f.free = false;
+      Object.assign(f, at(i)); i++;
+    });
+  }
+  function freeSlotFor() {
+    const at = slots(), used = new Set(files.map(f => f.slot));
+    let i = 0; while (used.has(i)) i++; return { slot: i, ...at(i) };
+  }
+  function render() {
+    const keep = new Set(files.map(f => f.id));
+    [...iconsEl.children].forEach(el => { if (!keep.has(+el.dataset.id)) el.remove(); });
+    files.forEach(f => {
+      let el = iconsEl.querySelector(`[data-id="${f.id}"]`);
+      if (!el) {
+        el = document.createElement("button");
+        el.type = "button"; el.className = "icon"; el.dataset.id = f.id;
+        el.innerHTML = `<div class="art">${artHTML(f.kind)}</div><span class="name"></span><span class="size"></span>`;
+        iconsEl.appendChild(el);
+        bindIcon(el);
+      }
+      el.querySelector(".name").textContent = f.name;
+      el.querySelector(".size").textContent = f.kind === "folder" ? `${f.count} items · ${fmt(f.size)}` : fmt(f.size);
+      el.classList.toggle("sel", !!f.sel);
+      el.classList.toggle("result", !!f.result);
+      el.setAttribute("aria-label", `${f.name}, ${fmt(f.size)}${f.sel ? ", selected" : ""}. Press Enter to shrink.`);
+      const pos = `translate(${f.x}px, ${f.y}px)`;
+      el.style.setProperty("--pos", pos);
+      el.style.transform = pos;
+    });
+    placeHint();
+  }
+  function placeHint() {
+    const f = files.find(f => f.name === "Screen Recording.mov");
+    if (!f || used) { hint.classList.add("gone"); return; }
+    const minX = Math.min(...files.map(x => x.x));
+    hint.style.transform = `translate(${minX - 110}px, ${f.y + 6}px)`;
+    hint.dataset.target = f.id;
+  }
+  addEventListener("resize", () => { layout(false); files.forEach(f => clamp(f)); render(); });
+  function clamp(f) { const W = screen.clientWidth, H = screen.clientHeight; f.x = Math.max(0, Math.min(W - 92, f.x)); f.y = Math.max(30, Math.min(H - 100, f.y)); }
+
+  /* Dragging */
+  let drag = null;
+  const selected = () => files.filter(f => f.sel);
+  function bindIcon(el) {
+    el.addEventListener("pointerdown", e => {
+      if (e.button !== 0) return;
+      const f = files.find(x => x.id === +el.dataset.id); if (!f || f.busy) return;
+      if (e.shiftKey || e.metaKey || e.ctrlKey) { f.sel = !f.sel; render(); if (!f.sel) return; }
+      else if (!f.sel) { files.forEach(x => x.sel = false); f.sel = true; render(); }
+      try { el.setPointerCapture(e.pointerId); } catch {}
+      const r = screen.getBoundingClientRect();
+      drag = { id: e.pointerId, el, sx: e.clientX, sy: e.clientY, r, started: false, ghost: null, half: null };
+    });
+    el.addEventListener("pointermove", e => { if (drag && drag.id === e.pointerId) move(e); });
+    el.addEventListener("pointerup", e => { if (drag && drag.id === e.pointerId) end(e); });
+    el.addEventListener("pointercancel", () => { if (drag) cancel(); });
+    el.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        const f = files.find(x => x.id === +el.dataset.id);
+        if (!f.sel) { files.forEach(x => x.sel = false); f.sel = true; }
+        const sel = selected();
+        process(sel, sel.length > 1 ? "zip" : "single");
+      }
+    });
+  }
+  function move(e) {
+    const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+    if (!drag.started) {
+      if (Math.hypot(dx, dy) < 5) return;
+      drag.started = true; used = true; hint.classList.add("gone");
+      const sel = selected();
+      drag.items = sel;
+      sel.forEach(f => iconsEl.querySelector(`[data-id="${f.id}"]`)?.classList.add("lifted"));
+      const g = document.createElement("div"); g.className = "ghost";
+      g.innerHTML = sel.slice(0, 3).map(f => `<div class="art">${artHTML(f.kind)}</div>`).join("") + (sel.length > 1 ? `<span class="count">${sel.length}</span>` : "");
+      screen.appendChild(g); drag.ghost = g;
+      armCard(sel);
+    }
+    const x = e.clientX - drag.r.left, y = e.clientY - drag.r.top;
+    drag.x = x; drag.y = y;
+    drag.ghost.style.transform = `translate(${x - 30}px, ${y - 35}px)`;
+    // Reveal the card as the pointer nears the top; target when over it.
+    const H = drag.r.height, near = y < Math.max(130, H * .3);
+    const cr = cardZone();
+    const over = e.clientY < cr.bottom + 16 && e.clientX > cr.left - 24 && e.clientX < cr.right + 24;
+    card.classList.toggle("show", near);
+    card.classList.toggle("peek", !near && y < H * .55);
+    card.classList.toggle("target", near && over);
+    card.classList.toggle("active", near && over);
+    if (drag.items.length > 1) {
+      drag.half = near && over ? (e.clientX < cr.left + cr.width / 2 ? "zip" : "each") : null;
+      card.querySelectorAll(".half").forEach(h => h.classList.toggle("on", h.dataset.half === drag.half));
+    }
+  }
+  // Where the card sits once it has slid out (not where its animation is right now).
+  function cardZone() {
+    const r = screen.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight;
+    const left = r.left + (r.width - w) / 2, top = r.top + 36;
+    return { left, right: left + w, top, bottom: top + h, width: w, height: h };
+  }
+  function armCard(sel) {
+    const multi = sel.length > 1;
+    card.classList.toggle("multi", multi);
+    if (multi) {
+      const folders = sel.filter(f => f.kind === "folder").length;
+      $("#zipSub").textContent = `${sel.length} items → one .zip`;
+      card.querySelector('[data-half="each"] small').textContent = folders ? "files one by one, folders zipped" : "one by one, side by side";
+    } else {
+      const f = sel[0];
+      $("#cardSub").textContent = f.result ? "Already optimized. Let's see…" : f.desc;
+    }
+    $("#cardKinds").innerHTML = [...new Set(sel.map(f => (KINDS[f.kind] || KINDS.zip).e))].slice(0, 3).map(e => `<span>${e}</span>`).join("");
+  }
+  function hideCard() { card.classList.remove("show", "peek", "target", "active", "multi"); card.querySelectorAll(".half").forEach(h => h.classList.remove("on")); }
+  function end(e) {
+    if (!drag.started) { drag = null; return; }
+    const hit = card.classList.contains("target");
+    const items = drag.items, g = drag.ghost;
+    iconsEl.querySelectorAll(".lifted").forEach(el => el.classList.remove("lifted"));
+    if (hit) {
+      const mode = items.length > 1 ? (drag.half || "zip") : "single";
+      const cr = cardZone(), r = drag.r;
+      g.classList.add("suck");
+      g.style.transform = `translate(${cr.left - r.left + cr.width / 2 - 30}px, ${cr.top - r.top + cr.height / 2 - 35}px) scale(.1)`;
+      card.classList.add("gulp");
+      setTimeout(() => { g.remove(); card.classList.remove("gulp"); hideCard(); process(items, mode); }, 430);
+    } else {
+      // Dropped on the desktop: the icons move there, like in Finder.
+      const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+      items.forEach(f => { f.x += dx; f.y += dy; clamp(f); f.free = true; });
+      g.remove(); hideCard(); render();
+    }
+    drag = null;
+  }
+  function cancel() { drag.ghost?.remove(); iconsEl.querySelectorAll(".lifted").forEach(el => el.classList.remove("lifted")); hideCard(); drag = null; }
+
+  /* Processing + HUD */
+  let jobs = [], hudTimer = null, batch = { before: 0, saved: 0 };
+  const srIco = $("#srIco");
+  function process(items, mode) {
+    items.forEach(f => f.sel = false);
+    let newJobs = [];
+    if (mode === "zip") {
+      const before = items.reduce((a, f) => a + f.size, 0);
+      // Zip contents are optimized losslessly; videos and audio go in as they are.
+      const after = items.reduce((a, f) => a + (f.result ? f.size : f.kind === "video" ? f.size : f.kind === "audio" ? f.size * .9 : f.out), 0);
+      newJobs.push({ items, zip: true, name: `Archive (${items.length} items).zip`, before, after, secs: 1.4 + items.length * .25, note: `${items.length} items · cleaned · optimized losslessly` });
+    } else {
+      items.forEach(f => {
+        if (f.result) newJobs.push({ items: [f], name: f.name, before: f.size, after: f.size, secs: .9, already: true, note: "Already as small as it gets. Kept as is." });
+        else newJobs.push({ items: [f], name: f.name, before: f.size, after: f.out, secs: f.secs, note: f.note });
+      });
+    }
+    if (!jobs.some(j => !j.done)) { jobs = []; batch = { before: 0, saved: 0 }; }
+    newJobs.forEach(j => { j.p = 0; j.done = false; j.items.forEach(f => f.busy = true); jobs.push(j); });
+    render(); showHud(); pump();
+  }
+  // Up to three at once, one video at a time (like the app).
+  function pump() {
+    const running = jobs.filter(j => j.running && !j.done);
+    for (const j of jobs) {
+      if (j.running || j.done) continue;
+      if (running.length >= 3) break;
+      const isVideo = j.items.some(f => f.kind === "video") && !j.zip && !j.already;
+      if (isVideo && running.some(r => r.items.some(f => f.kind === "video") && !r.zip)) continue;
+      j.running = true; running.push(j); run(j);
+    }
+    srIco.classList.toggle("busy", jobs.some(j => !j.done));
+  }
+  function run(j) {
+    const t0 = performance.now(), dur = (reduced ? .4 : j.secs) * 1000;
+    (function step(now) {
+      j.p = Math.min(1, (now - t0) / dur);
+      drawHud();
+      if (j.p < 1) return requestAnimationFrame(step);
+      finish(j);
+    })(t0);
+  }
+  function finish(j) {
+    j.done = true;
+    j.items.forEach(f => f.busy = false);
+    const gain = j.before - j.after;
+    batch.before += j.before; batch.saved += gain;
+    if (!j.already) {
+      saved += gain; shrunk += j.zip ? j.items.length : 1; updateTotals();
+      const src = j.items[0];
+      let name, kind, ext;
+      if (j.zip) { name = j.name; kind = "zip"; }
+      else {
+        ext = src.outExt || src.name.split(".").pop();
+        name = src.kind === "folder" ? `${src.name}.zip` : src.name.replace(/\.[^.]+$/, "") + ` (optimized).${ext}`;
+        kind = src.outKind || src.kind;
+      }
+      const slot = freeSlotFor();
+      const nf = { id: nextId++, name, kind, size: j.after, result: true, ...slot };
+      files.push(nf);
+      render();
+      const el = iconsEl.querySelector(`[data-id="${nf.id}"]`);
+      el.classList.add("pop"); setTimeout(() => el.classList.remove("pop"), 700);
+      burst(nf.x + 46, nf.y + 36);
+      announce(`${name}: ${fmt(j.before)} to ${fmt(j.after)}, saved ${Math.round(gain / j.before * 100)} percent.`);
+    } else {
+      announce(`${j.name} is already as small as it gets.`);
+    }
+    drawHud(); pump();
+    if (jobs.every(x => x.done)) {
+      clearTimeout(hudTimer);
+      hudTimer = setTimeout(() => hud.classList.remove("show"), 4200);
+    }
+  }
+  function showHud() { clearTimeout(hudTimer); hud.classList.add("show"); hud.classList.add("active"); drawHud(); }
+  function drawHud() {
+    const all = jobs, left = all.filter(j => !j.done).length;
+    const done = left === 0;
+    hud.classList.toggle("active", !done);
+    $("#hudTitle").innerHTML = done ? (batch.saved > 0 ? `<span class="glitch-s">OK, nice!</span>` : "Nothing to squeeze") : "Shrinking…";
+    $("#hudSub").textContent = done ? (batch.saved > 0 ? `Saved ${fmt(batch.saved)}` : "Already as small as it gets") : `${left} of ${all.length} ${all.length === 1 ? "file" : "files"} left`;
+    const badge = $("#hudBadge");
+    const want = done && batch.saved > 0 ? `−${Math.round(batch.saved / batch.before * 100)}%` : "";
+    if (badge.textContent !== want) badge.innerHTML = want ? `<span class="badge">${want}</span>` : "";
+    $("#hudRows").innerHTML = all.slice(-4).map(j => {
+      const k = j.zip ? "zip" : j.items[0].kind;
+      const pct = Math.round((1 - j.after / j.before) * 100);
+      const status = j.done ? (j.already ? j.note : `${fmt(j.before)} → ${fmt(j.after)} · ${j.note}`) : (j.running ? j.note : "Waiting…");
+      const kk = KINDS[k] || KINDS.zip;
+      return `<div class="row"><i class="mini" style="background:${kk.c}">${kk.l || "▤"}</i><div class="nm">${j.zip ? j.name : j.items[0].name}</div>
+        <div class="pc ${j.done && !j.already ? "good" : ""}">${j.done ? (j.already ? "0%" : "−" + pct + "%") : Math.round(j.p * 100) + "%"}</div>
+        ${j.done ? `<div class="st">${status}</div>` : `<div class="bar"><i style="width:${j.p * 100}%"></i></div>`}</div>`;
+    }).join("");
+  }
+  function burst(x, y) {
+    if (reduced) return;
+    const host = $("#sparks"), cols = ["#FF2FB9", "#FFB627", "#12C9B6", "#fff"];
+    for (let i = 0; i < 18; i++) {
+      const s = document.createElement("i"); s.className = "spark";
+      s.style.background = cols[i % 4]; s.style.left = x + "px"; s.style.top = y + "px";
+      host.appendChild(s);
+      const a = Math.random() * Math.PI * 2, d = 30 + Math.random() * 60;
+      s.animate([{ transform: "translate(-50%,-50%) scale(1)", opacity: 1 }, { transform: `translate(${Math.cos(a) * d - 4}px, ${Math.sin(a) * d - 4}px) scale(.2)`, opacity: 0 }],
+        { duration: 600 + Math.random() * 400, easing: "cubic-bezier(.2,.8,.3,1)" }).onfinish = () => s.remove();
+    }
+  }
+  // Animated counter
+  let shown = 0, raf = 0;
+  function updateTotals() {
+    $("#totalFiles").textContent = shrunk ? `${shrunk} ${shrunk === 1 ? "file" : "files"} shrunk` : "nothing shrunk yet";
+    cancelAnimationFrame(raf);
+    const from = shown, to = saved, t0 = performance.now();
+    (function step(now) {
+      const t = Math.min(1, (now - t0) / 900), e = 1 - Math.pow(1 - t, 3);
+      shown = from + (to - from) * e; $("#total").textContent = fmt(shown);
+      if (t < 1) raf = requestAnimationFrame(step);
+    })(t0);
+  }
+  function announce(s) { $("#announce").textContent = s; }
+
+  // Click on empty desktop clears the selection.
+  screen.addEventListener("pointerdown", e => { if (!e.target.closest(".icon")) { files.forEach(f => f.sel = false); render(); } });
+  $("#reset").addEventListener("click", () => { jobs = []; hud.classList.remove("show"); used = false; hint.classList.remove("gone"); reset(); });
+  reset();
+})();
+
+/* ───────────── Type cards fill their meters when seen ───────────── */
+const typeIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); typeIO.unobserve(e.target); } }), { threshold: .35 });
+document.querySelectorAll(".type").forEach(el => typeIO.observe(el));
+
+/* ───────────── Settings peek ───────────── */
+(() => {
+  const Q = {
+    compact: { size: 19.4 * MB, note: "Smallest files. Caps at 1080p, perfect for chat and email.", name: "Compact" },
+    balanced: { size: 34.7 * MB, note: "Looks like the original at a fraction of the size. Keeps resolution up to 4K.", name: "Balanced" },
+    pristine: { size: 71.2 * MB, note: "Visually lossless. Original resolution, only waste removed.", name: "Pristine" },
+  };
+  document.querySelectorAll(".seg").forEach(seg => seg.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    seg.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    if (seg.id === "seg") {
+      const q = Q[b.dataset.q];
+      $("#estName").textContent = q.name; $("#estSize").textContent = fmt(q.size);
+      $("#estBar").style.width = (q.size / (248 * MB) * 100) + "%"; $("#estNote").textContent = q.note;
+    }
+  }));
+  document.querySelectorAll(".switch").forEach(s => s.addEventListener("click", () => s.setAttribute("aria-checked", s.getAttribute("aria-checked") !== "true")));
+})();
+
+/* ───────────── Install: copy + a little fake terminal run ───────────── */
+(() => {
+  const btn = $("#copyBtn"), out = $("#termOut"), toast = $("#toast");
+  const show = msg => { toast.textContent = msg; toast.classList.add("show"); setTimeout(() => toast.classList.remove("show"), 2200); };
+  btn.addEventListener("click", async () => {
+    const text = $("#installCmd").textContent;
+    try { await navigator.clipboard.writeText(text); }
+    catch { const r = document.createRange(); r.selectNodeContents($("#installCmd")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.execCommand("copy"); }
+    btn.classList.add("done"); btn.lastChild.textContent = "Copied";
+    setTimeout(() => { btn.classList.remove("done"); btn.lastChild.textContent = "Copy"; }, 2000);
+    show("Copied. Paste it into Terminal and press Return.");
+    if (out.dataset.played) return; out.dataset.played = 1;
+    const lines = [["✦ Installing ShrinkRay", ""], ["→ Downloading the latest release from GitHub", "ar"], ["→ Verifying the download", "ar"], ["→ Installing ShrinkRay in /Applications", "ar"], ["✓ Done. Drag any file to the top of your screen.", "ok"]];
+    lines.forEach(([t, c], i) => setTimeout(() => { const d = document.createElement("div"); if (c) d.className = c; d.textContent = t; out.appendChild(d); }, 300 + i * 450));
+  });
+  // Download buttons in the hero go straight to the DMG too, after scrolling to the install steps.
+  document.querySelectorAll("[data-download]").forEach(a => a.addEventListener("click", () => {
+    setTimeout(() => { location.href = $("#dmgBtn").href; }, 600);
+  }));
+})();
+</script>
+</body>
+</html>

@@ -100,10 +100,10 @@ gh release edit "$TAG" --notes "$BODY
 ---
 **Already using ShrinkRay?** A red dot on the menu bar icon means this update is waiting: click **Install & Restart** in the menu or in Settings.
 
-**New install, quickest:** paste this into Terminal. It verifies the download and avoids the macOS security dialog ([read the script](https://raw.githubusercontent.com/oknicedev/shrinkray/main/scripts/install.sh)):
+**New install, quickest:** paste this into Terminal. It verifies the download and avoids the macOS security dialog ([read the script](https://shrinkray.oknice.dev/install.sh)):
 
 \`\`\`bash
-curl -fsSL https://raw.githubusercontent.com/oknicedev/shrinkray/main/scripts/install.sh | bash
+curl -fsSL https://shrinkray.oknice.dev/install.sh | bash
 \`\`\`
 
 **New install, with the DMG:** download **ShrinkRay.dmg** and drag ShrinkRay to Applications. This build isn't notarized, so macOS first says **\"ShrinkRay.app\" Not Opened**: click **Done**, then **System Settings → Privacy & Security → Open Anyway**, confirm, and click **Open**. Only needed once.

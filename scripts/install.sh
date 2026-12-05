@@ -1,7 +1,7 @@
 #!/bin/bash
-# ShrinkRay installer: https://github.com/oknicedev/shrinkray
+# ShrinkRay installer: https://shrinkray.oknice.dev
 #
-#   curl -fsSL https://raw.githubusercontent.com/oknicedev/shrinkray/main/scripts/install.sh | bash
+#   curl -fsSL https://shrinkray.oknice.dev/install.sh | bash
 #
 # What it does, in order:
 #   1. Downloads ShrinkRay.app.zip and its .sha256 from the latest GitHub release

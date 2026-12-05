@@ -1,6 +1,7 @@
 // Draws ShrinkRay's artwork with Core Graphics.
 //   swift draw.swift icon <out.png>             1024×1024 app icon master
 //   swift draw.swift dmg  <out.png> <scale>     DMG window background (660×500 pt)
+//   swift draw.swift og   <out.png>             social preview for the website (1200×630)
 import AppKit
 
 func color(_ hex: UInt32, _ a: CGFloat = 1) -> CGColor {
@@ -164,6 +165,42 @@ func drawDMG(_ c: CGContext, scale k: CGFloat) {
     c.move(to: CGPoint(x: 230 * k, y: h - 325 * k)); c.addLine(to: CGPoint(x: 430 * k, y: h - 325 * k)); c.strokePath()
 }
 
+func drawOG(_ c: CGContext) {
+    let w: CGFloat = 1200, h: CGFloat = 630
+    c.drawLinearGradient(gradient([color(0x06302C), color(night), color(0x021614)]),
+                         start: CGPoint(x: 0, y: h), end: CGPoint(x: w, y: 0), options: [])
+    let spacing: CGFloat = 22
+    var row = 0
+    var y: CGFloat = 0
+    while y < h + spacing {
+        var x = row % 2 == 0 ? 0 : spacing / 2
+        while x < w + spacing {
+            let d = hypot(x - 300, y - 315) / 900
+            let wave = 0.5 + 0.5 * sin(Double(d) * 40)
+            let r = spacing * 0.3 * max(0, 1 - d) * (0.4 + 0.6 * wave)
+            if r > 0.5 {
+                c.setFillColor(color(x < w / 2 ? pink : amber, 0.10 + 0.22 * (1 - d)))
+                c.fillEllipse(in: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2))
+            }
+            x += spacing
+        }
+        y += spacing; row += 1
+    }
+    c.saveGState()
+    c.translateBy(x: 70, y: 105)
+    drawIcon(c, 420)
+    c.restoreGState()
+    func text(_ s: String, _ size: CGFloat, _ weight: NSFont.Weight, _ hex: UInt32, _ a: CGFloat, _ x: CGFloat, _ y: CGFloat) {
+        NSAttributedString(string: s, attributes: [.font: NSFont.systemFont(ofSize: size, weight: weight),
+                                                   .foregroundColor: NSColor(cgColor: color(hex, a))!]).draw(at: CGPoint(x: x, y: y))
+    }
+    text("Drag it up.", 76, .heavy, pink, 0.7, 547, 352); text("Drag it up.", 76, .heavy, teal, 0.7, 553, 352)
+    text("Drag it up.", 76, .heavy, ink, 1, 550, 352)
+    text("Get it back", 76, .heavy, ink, 1, 550, 262)
+    text("smaller.", 76, .heavy, amber, 1, 550, 172)
+    text("ShrinkRay · a free menu bar app for Mac", 26, .medium, ink, 0.65, 553, 120)
+}
+
 func blend(_ a: UInt32, _ b: UInt32, _ t: CGFloat) -> UInt32 {
     func ch(_ v: UInt32, _ s: UInt32) -> CGFloat { CGFloat((v >> s) & 0xff) }
     func mix(_ s: UInt32) -> UInt32 { UInt32(ch(a, s) + (ch(b, s) - ch(a, s)) * t) << s }
@@ -185,6 +222,8 @@ let args = CommandLine.arguments
 switch args.count >= 3 ? args[1] : "" {
 case "icon":
     render(1024, 1024, args[2]) { drawIcon($0, 1024) }
+case "og":
+    render(1200, 630, args[2]) { drawOG($0) }
 case "dmg":
     let k = CGFloat(Double(args.count > 3 ? args[3] : "1") ?? 1)
     render(Int(660 * k), Int(500 * k), args[2]) { drawDMG($0, scale: k) }
