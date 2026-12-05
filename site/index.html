@@ -223,6 +223,7 @@ section { position: relative; scroll-margin-top: 64px; }
   background: rgba(30,36,44,.74); backdrop-filter: blur(30px) saturate(1.8); -webkit-backdrop-filter: blur(30px) saturate(1.8); box-shadow: 0 0 0 .5px rgba(255,255,255,.25), 0 24px 50px -16px rgba(0,0,0,.6);
   transform: translateY(-14px) scale(.96); opacity: 0; transition: transform .35s var(--snappy), opacity .25s; pointer-events: none; }
 .hud.show { transform: none; opacity: 1; }
+.hud.show.ducked { transform: translateY(-14px) scale(.96); opacity: 0; }
 .hud-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .hud-head .ray-glyph { width: 28px; height: 28px; }
 .hud-head b { font-size: 14px; font-weight: 800; }
@@ -991,6 +992,7 @@ const KINDS = {
     const cr = cardZone();
     const over = e.clientY < cr.bottom + 16 && e.clientX > cr.left - 24 && e.clientX < cr.right + 24;
     card.classList.toggle("show", near);
+    if (near) clearHudForDrop();
     card.classList.toggle("peek", !near && y < H * .55);
     card.classList.toggle("target", near && over);
     card.classList.toggle("active", near && over);
@@ -1020,6 +1022,7 @@ const KINDS = {
   }
   function hideCard() { card.classList.remove("show", "peek", "target", "active", "multi"); card.querySelectorAll(".half").forEach(h => h.classList.remove("on")); }
   function end(e) {
+    hud.classList.remove("ducked");
     if (!drag.started) { drag = null; return; }
     const hit = card.classList.contains("target");
     const items = drag.items, g = drag.ghost;
@@ -1039,7 +1042,7 @@ const KINDS = {
     }
     drag = null;
   }
-  function cancel() { drag.ghost?.remove(); iconsEl.querySelectorAll(".lifted").forEach(el => el.classList.remove("lifted")); hideCard(); drag = null; }
+  function cancel() { hud.classList.remove("ducked"); drag.ghost?.remove(); iconsEl.querySelectorAll(".lifted").forEach(el => el.classList.remove("lifted")); hideCard(); drag = null; }
 
   /* Processing + HUD */
   let jobs = [], hudTimer = null, batch = { before: 0, saved: 0 };
@@ -1112,8 +1115,16 @@ const KINDS = {
     drawHud(); pump();
     if (jobs.every(x => x.done)) {
       clearTimeout(hudTimer);
-      hudTimer = setTimeout(() => hud.classList.remove("show"), 4200);
+      hudTimer = setTimeout(() => hud.classList.remove("show", "ducked"), 4200);
     }
+  }
+  // The drop card is about to show: a finished "OK, nice!" card goes away for good;
+  // one that's still working steps aside until the drag ends.
+  function clearHudForDrop() {
+    if (!hud.classList.contains("show")) return;
+    clearTimeout(hudTimer);
+    if (jobs.every(j => j.done)) hud.classList.remove("show");
+    else hud.classList.add("ducked");
   }
   function showHud() { clearTimeout(hudTimer); hud.classList.add("show"); hud.classList.add("active"); drawHud(); }
   function drawHud() {
