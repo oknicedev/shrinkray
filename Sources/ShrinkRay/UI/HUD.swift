@@ -32,6 +32,11 @@ final class HUDController {
             if hovering { self?.hideWork?.cancel() } else if !JobCenter.shared.isBusy { self?.scheduleHide(after: 2.5) }
         }
         state.onClose = { [weak self] in self?.hide() }
+        // Keep the card up while the share menu is open; resume the countdown after.
+        state.onShareEnded = { [weak self] in
+            guard let self, !self.state.hovering, !JobCenter.shared.isBusy else { return }
+            self.scheduleHide(after: 2.5)
+        }
     }
 
     private func jobsChanged(_ jobs: [Job]) {
@@ -53,7 +58,7 @@ final class HUDController {
     private func scheduleHide(after delay: TimeInterval) {
         hideWork?.cancel()
         let work = DispatchWorkItem { [weak self] in
-            guard let self, !self.state.hovering else { return }
+            guard let self, !self.state.hovering, self.state.sharing == nil else { return }
             self.hide()
         }
         hideWork = work
@@ -145,7 +150,10 @@ final class HUDController {
 final class HUDState: ObservableObject {
     @Published var celebrate = false
     @Published var hovering = false
+    /// The file whose share menu is open, if any.
+    @Published var sharing: URL?
     var onHover: ((Bool) -> Void)?
+    var onShareEnded: (() -> Void)?
     var onClose: (() -> Void)?
 }
 
@@ -160,7 +168,7 @@ struct HUDView: View {
                 .frame(height: 56)
             VStack(spacing: 2) {
                 ForEach(center.jobs.prefix(HUDController.maxRows)) { job in
-                    JobRow(job: job)
+                    JobRow(job: job, state: state)
                 }
                 if center.jobs.count > HUDController.maxRows {
                     Text("+ \(center.jobs.count - HUDController.maxRows) more")
@@ -265,6 +273,7 @@ struct SavingsBadge: View {
 
 struct JobRow: View {
     @ObservedObject var job: Job
+    @ObservedObject var state: HUDState
     @State private var hovering = false
 
     var body: some View {
@@ -325,8 +334,15 @@ struct JobRow: View {
         case .queued:
             Image(systemName: "clock").font(.system(size: 12)).foregroundStyle(.tertiary)
         case .optimized:
-            if hovering {
-                Image(systemName: "magnifyingglass.circle.fill").font(.system(size: 16)).foregroundStyle(Brand.pink)
+            if let out = job.output, hovering || state.sharing == out {
+                HStack(spacing: 6) {
+                    ShareButton(url: out, state: state)
+                    Button { NSWorkspace.shared.activateFileViewerSelecting([out]) } label: {
+                        Image(systemName: "magnifyingglass.circle.fill").font(.system(size: 16)).foregroundStyle(Brand.pink)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Show in Finder")
+                }
             } else if job.after < job.before {
                 SavingsBadge(percent: job.percent)
             } else {
@@ -352,7 +368,7 @@ struct JobRow: View {
 
     private var helpText: String {
         switch job.phase {
-        case .optimized: return "Show in Finder"
+        case .optimized: return "Click to show in Finder"
         case .failed: return job.neededTool != nil ? "Open Tools settings" : job.detail
         default: return job.detail
         }
@@ -365,6 +381,61 @@ struct JobRow: View {
             AppDelegate.shared?.openSettings(tab: .tools)
         }
     }
+}
+
+/// Opens the system share menu (AirDrop, Messages, Mail…) for a finished file.
+struct ShareButton: View {
+    let url: URL
+    let state: HUDState
+    @State private var anchor = ShareAnchor()
+
+    var body: some View {
+        Button { anchor.share(url, state: state) } label: {
+            Image(systemName: "square.and.arrow.up.circle.fill").font(.system(size: 16)).foregroundStyle(Brand.pink)
+        }
+        .buttonStyle(.plain)
+        .help("Share")
+        .background(ShareAnchorView(anchor: anchor))
+    }
+}
+
+/// Holds the AppKit view the share menu points at, and hears when the menu closes.
+@MainActor
+final class ShareAnchor: NSObject, NSSharingServicePickerDelegate {
+    weak var view: NSView?
+    private weak var state: HUDState?
+    private var keepAlive: ShareAnchor?   // the picker's delegate is weak
+
+    func share(_ url: URL, state: HUDState) {
+        guard let view else { return }
+        self.state = state
+        keepAlive = self
+        state.sharing = url
+        let picker = NSSharingServicePicker(items: [url])
+        picker.delegate = self
+        picker.show(relativeTo: view.bounds, of: view, preferredEdge: .minY)
+    }
+
+    nonisolated func sharingServicePicker(_ picker: NSSharingServicePicker, didChoose service: NSSharingService?) {
+        MainActor.assumeIsolated {
+            // A chosen service (AirDrop, Mail…) opens its own window: bring it forward,
+            // since ShrinkRay lives in the menu bar and usually isn't the active app.
+            if service != nil { NSApp.activate(ignoringOtherApps: true) }
+            state?.sharing = nil
+            state?.onShareEnded?()
+            keepAlive = nil
+        }
+    }
+}
+
+struct ShareAnchorView: NSViewRepresentable {
+    let anchor: ShareAnchor
+    func makeNSView(context: Context) -> NSView {
+        let v = NSView()
+        anchor.view = v
+        return v
+    }
+    func updateNSView(_ nsView: NSView, context: Context) { anchor.view = nsView }
 }
 
 /// Progress bar in the brand gradient with a travelling sheen.
