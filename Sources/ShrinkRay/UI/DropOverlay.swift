@@ -349,7 +349,7 @@ final class EdgeWindow: NSPanel {
         setFrame(EdgeWindow.frame(in: screenFrame, height: armedHeight), display: false)
         model.summary = summary
         model.known = known
-        model.choice = Prefs.multiDrop
+        model.choice = .zip
         model.targeted = false
         model.absorbed = false
         model.visible = false

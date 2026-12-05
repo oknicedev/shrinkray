@@ -129,7 +129,7 @@ section { position: relative; scroll-margin-top: 64px; }
 .screen { position: relative; aspect-ratio: 16 / 10; width: min(100%, calc((100svh - 150px) * 1.6)); min-width: min(100%, 640px); margin: 0 auto; border-radius: 18px; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: pan-y;
   background: #0b1f2a; box-shadow: 0 0 0 1px rgba(233,255,249,.14), 0 0 0 9px #0a0d0f, 0 0 0 10px rgba(233,255,249,.12), 0 60px 120px -30px rgba(0,0,0,.8);
   container-type: inline-size; }
-@media (max-width: 720px) { .screen { aspect-ratio: 3 / 4; width: 100%; box-shadow: 0 0 0 1px rgba(233,255,249,.14), 0 0 0 6px #0a0d0f, 0 40px 80px -30px rgba(0,0,0,.8); } }
+@media (max-width: 720px) { .screen { aspect-ratio: 9 / 14; width: 100%; box-shadow: 0 0 0 1px rgba(233,255,249,.14), 0 0 0 6px #0a0d0f, 0 40px 80px -30px rgba(0,0,0,.8); } }
 .wall { position: absolute; inset: 0; background:
   radial-gradient(70% 90% at 15% 110%, #ff2fb9aa, transparent 60%),
   radial-gradient(60% 80% at 100% 100%, #ffb627 0%, transparent 55%),
@@ -157,6 +157,8 @@ section { position: relative; scroll-margin-top: 64px; }
 .icon.sel .art::after { content: ""; position: absolute; inset: -5px; border-radius: 6px; background: rgba(255,255,255,.18); z-index: -1; }
 .icon.sel .name { background: #2a6bd8; text-shadow: none; }
 .icon.lifted { opacity: .35; }
+.lasso { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; border: 1px solid rgba(255,255,255,.75); border-radius: 2px; background: rgba(120,170,255,.2); display: none; }
+.lasso.on { display: block; }
 .icon.result .size { color: #7ff5e6; }
 .icon.pop { animation: pop .6s var(--snappy); }
 @keyframes pop { 0% { transform: var(--pos) scale(.2); opacity: 0; } 60% { transform: var(--pos) scale(1.12); opacity: 1; } 100% { transform: var(--pos) scale(1); } }
@@ -331,9 +333,6 @@ kbd { font: 600 12px/1 var(--font); padding: 2px 6px; border-radius: 5px; backgr
 .term-box code::before { content: "$ "; color: var(--teal); }
 .copy { flex: none; }
 .copy.done { background: rgba(18,201,182,.25); }
-.term-out { padding: 0 18px 16px; font: 13px/1.7 var(--mono); color: var(--ink-3); min-height: 0; }
-.term-out .ok { color: var(--teal); }
-.term-out .ar { color: var(--amber); }
 .small-print { margin-top: 22px; font-size: 14px; color: var(--ink-3); }
 .small-print a { color: var(--ink-2); }
 .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; max-width: 900px; margin: 40px auto 0; text-align: left; counter-reset: s; }
@@ -479,7 +478,7 @@ footer .foot-text a { color: var(--ink-2); }
     <div class="sec-head center reveal">
       <span class="eyebrow">Live demo</span>
       <h2 id="demo-h">Go on. <span class="grad">Drag something up.</span></h2>
-      <p class="lede">This is a pretend Mac. Grab a file, pull it toward the menu bar and let go on the card. Pick several (<kbd>⇧</kbd>-click) and you get to choose: one zip, or shrink each.</p>
+      <p class="lede">This is a pretend Mac. Grab a file, pull it toward the menu bar and let go on the card. Pick several (drag a box around them, or <kbd>⇧</kbd>-click) and you get to choose: one zip, or shrink each.</p>
     </div>
     <div class="stage-shell">
       <div class="screen" id="screen" role="application" aria-label="Pretend Mac desktop. Files can be dragged to the top, or focused and shrunk with Enter.">
@@ -511,13 +510,14 @@ footer .foot-text a { color: var(--ink-2); }
           <div id="hudRows"></div>
         </div>
         <div id="icons"></div>
+        <div class="lasso" id="lasso"></div>
         <div class="hint" id="hint" aria-hidden="true"><svg viewBox="0 0 28 60"><path d="M14 58V6m0 0L3 17m11-11 11 11" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>drag a file up here</div>
         <div class="sparks" id="sparks"></div>
       </div>
     </div>
     <div class="demo-bar">
       <div class="counter"><b id="total">0 KB</b><span>saved in this demo<br><span id="totalFiles">nothing shrunk yet</span></span></div>
-      <div class="tips"><span><kbd>⇧</kbd> click to pick several</span><span>Try the folder</span><span>Shrink a result again 😏</span><button class="btn btn-ghost btn-sm" id="reset" type="button">Reset desktop</button></div>
+      <div class="tips"><span>Drag a box or <kbd>⇧</kbd> click to pick several</span><span>Try the folder</span><span>Shrink a result again 😏</span><button class="btn btn-ghost btn-sm" id="reset" type="button">Reset desktop</button></div>
     </div>
     <p class="sr-only" id="announce" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></p>
   </div>
@@ -626,7 +626,6 @@ footer .foot-text a { color: var(--ink-2); }
           <div><label>Images<small>Lossless keeps every pixel</small></label><div class="seg" role="group" aria-label="Images"><button type="button" aria-pressed="true">Lossless</button><button type="button" aria-pressed="false">Smaller</button></div></div>
         </div>
         <div class="group">
-          <div><label>Several files<small>What the card does by default</small></label><div class="seg" role="group" aria-label="Several files"><button type="button" aria-pressed="true">Zip</button><button type="button" aria-pressed="false">Each</button></div></div>
           <div><label>Replace the original<small>Originals go to the Trash</small></label><button class="switch" role="switch" aria-checked="false" aria-label="Replace the original"></button></div>
           <div><label>Play a sound when done<small>A little “tink”</small></label><button class="switch" role="switch" aria-checked="true" aria-label="Play a sound when done"></button></div>
         </div>
@@ -649,7 +648,6 @@ footer .foot-text a { color: var(--ink-2); }
       <div class="term" role="group" aria-label="Install with Terminal">
         <div class="term-top"><i></i><i></i><i></i><span>Or paste this into Terminal. It verifies the download and skips the security dialog.</span></div>
         <div class="term-box"><code id="installCmd">curl -fsSL https://shrinkray.oknice.dev/install.sh | bash</code><button class="btn btn-ghost btn-sm copy" id="copyBtn" type="button"><svg aria-hidden="true"><use href="#i-copy"/></svg>Copy</button></div>
-        <div class="term-out" id="termOut" aria-hidden="true"></div>
       </div>
       <p class="small-print">macOS 14 Sonoma or later · Apple silicon and Intel · <a href="https://shrinkray.oknice.dev/install.sh">Read the install script</a> · Updates install from inside the app</p>
       <ol class="steps">
@@ -854,11 +852,33 @@ const KINDS = {
   }
 
   // Desktop icons fill columns from the top right, like Finder.
+  // Where the "drag a file up here" hint sits: centred under the drop card.
+  function hintBox() {
+    const W = screen.clientWidth, hw = hint.offsetWidth || 150, hh = hint.offsetHeight || 90;
+    const top = 36 + card.offsetHeight + 8;
+    return { x: (W - hw) / 2, y: top, w: hw, h: hh };
+  }
+  // Desktop icons fill columns from the top right, like Finder, skipping any spot
+  // that would cover the hint (and the space under the card it points at).
   function slots() {
     const W = screen.clientWidth, H = screen.clientHeight, small = W < 640;
-    const cw = small ? 80 : 104, rh = small ? 100 : 118, top = 38, right = 10;
+    const cw = small ? 80 : 104, rh = small ? 100 : 118, top = 38, right = 10, iw = small ? 76 : 92;
     const perCol = Math.max(1, Math.floor((H - top - 10) / rh));
-    return i => ({ x: W - right - cw - Math.floor(i / perCol) * cw + (cw - (small ? 76 : 92)) / 2, y: top + (i % perCol) * rh });
+    const hb = hintBox(), pad = 12;
+    const zone = { l: hb.x - pad, r: hb.x + hb.w + pad, b: hb.y + hb.h + pad };
+    const list = [];
+    for (let i = 0; list.length < 400 && i < 2000; i++) {
+      const x = W - right - cw - Math.floor(i / perCol) * cw + (cw - iw) / 2, y = top + (i % perCol) * rh;
+      if (x < 0) break;
+      if (x + iw > zone.l && x < zone.r && y < zone.b) continue;
+      list.push({ x, y });
+    }
+    // Out of room (tiny screens, lots of results): pile up with a small offset, still visible.
+    return i => {
+      if (i < list.length) return list[i];
+      const k = Math.floor(i / list.length), p = list[i % list.length];
+      return { x: Math.max(0, p.x - 8 * k), y: p.y + 8 * k };
+    };
   }
   function layout(force) {
     const at = slots();
@@ -900,11 +920,9 @@ const KINDS = {
     placeHint();
   }
   function placeHint() {
-    const f = files.find(f => f.name === "Screen Recording.mov");
-    if (!f || used) { hint.classList.add("gone"); return; }
-    const minX = Math.min(...files.map(x => x.x));
-    hint.style.transform = `translate(${minX - 110}px, ${f.y + 6}px)`;
-    hint.dataset.target = f.id;
+    if (used) { hint.classList.add("gone"); return; }
+    const hb = hintBox();
+    hint.style.transform = `translate(${hb.x}px, ${hb.y}px)`;
   }
   addEventListener("resize", () => { layout(false); files.forEach(f => clamp(f)); render(); });
   function clamp(f) { const W = screen.clientWidth, H = screen.clientHeight; f.x = Math.max(0, Math.min(W - 92, f.x)); f.y = Math.max(30, Math.min(H - 100, f.y)); }
@@ -1126,8 +1144,50 @@ const KINDS = {
   }
   function announce(s) { $("#announce").textContent = s; }
 
-  // Click on empty desktop clears the selection.
-  screen.addEventListener("pointerdown", e => { if (!e.target.closest(".icon")) { files.forEach(f => f.sel = false); render(); } });
+  /* Click on empty desktop clears the selection; click and drag draws a selection box,
+     like Finder (⇧ adds to what's already selected). On touch, press and hold first,
+     so a normal swipe still scrolls the page. */
+  const lassoEl = $("#lasso");
+  let lasso = null;
+  screen.addEventListener("pointerdown", e => {
+    if (e.button !== 0 || e.target.closest(".icon") || e.target.closest(".menubar")) return;
+    const r = screen.getBoundingClientRect();
+    const additive = e.shiftKey || e.metaKey || e.ctrlKey;
+    const base = new Set(additive ? files.filter(f => f.sel).map(f => f.id) : []);
+    if (!additive) { files.forEach(f => f.sel = false); render(); }
+    lasso = { id: e.pointerId, r, x0: e.clientX - r.left, y0: e.clientY - r.top, base, on: false, touch: e.pointerType === "touch", timer: 0 };
+    if (lasso.touch) lasso.timer = setTimeout(() => { if (lasso) lasso.on = true; }, 320);
+    else lasso.on = true;
+  });
+  addEventListener("pointermove", e => {
+    if (!lasso || lasso.id !== e.pointerId) return;
+    const x = e.clientX - lasso.r.left, y = e.clientY - lasso.r.top;
+    if (!lasso.on) { if (Math.hypot(x - lasso.x0, y - lasso.y0) > 8) { clearTimeout(lasso.timer); lasso = null; } return; }
+    if (!lassoEl.classList.contains("on") && Math.hypot(x - lasso.x0, y - lasso.y0) < 4) return;
+    const W = lasso.r.width, H = lasso.r.height;
+    const cx = Math.max(0, Math.min(W, x)), cy = Math.max(26, Math.min(H, y));
+    const l = Math.min(lasso.x0, cx), t = Math.min(lasso.y0, cy), w = Math.abs(cx - lasso.x0), h = Math.abs(cy - lasso.y0);
+    lassoEl.classList.add("on");
+    lassoEl.style.transform = `translate(${l}px, ${t}px)`; lassoEl.style.width = w + "px"; lassoEl.style.height = h + "px";
+    let changed = false;
+    files.forEach(f => {
+      const el = iconsEl.querySelector(`[data-id="${f.id}"]`); if (!el) return;
+      const art = el.querySelector(".art").getBoundingClientRect(), name = el.querySelector(".name").getBoundingClientRect();
+      const box = { l: Math.min(art.left, name.left) - lasso.r.left, r: Math.max(art.right, name.right) - lasso.r.left, t: art.top - lasso.r.top, b: name.bottom - lasso.r.top };
+      const hit = box.l < l + w && box.r > l && box.t < t + h && box.b > t;
+      const sel = hit || lasso.base.has(f.id);
+      if (!!f.sel !== sel) { f.sel = sel; changed = true; }
+    });
+    if (changed) render();
+  });
+  const endLasso = e => {
+    if (!lasso || lasso.id !== e.pointerId) return;
+    clearTimeout(lasso.timer); lasso = null; lassoEl.classList.remove("on");
+  };
+  addEventListener("pointerup", endLasso);
+  addEventListener("pointercancel", endLasso);
+  // While a touch selection box is being drawn, keep the page from scrolling.
+  screen.addEventListener("touchmove", e => { if (lasso && lasso.on) e.preventDefault(); }, { passive: false });
   $("#reset").addEventListener("click", () => { jobs = []; hud.classList.remove("show"); used = false; hint.classList.remove("gone"); reset(); });
   reset();
 })();
@@ -1155,9 +1215,9 @@ document.querySelectorAll(".type").forEach(el => typeIO.observe(el));
   document.querySelectorAll(".switch").forEach(s => s.addEventListener("click", () => s.setAttribute("aria-checked", s.getAttribute("aria-checked") !== "true")));
 })();
 
-/* ───────────── Install: copy + a little fake terminal run ───────────── */
+/* ───────────── Install: copy the command ───────────── */
 (() => {
-  const btn = $("#copyBtn"), out = $("#termOut"), toast = $("#toast");
+  const btn = $("#copyBtn"), toast = $("#toast");
   const show = msg => { toast.textContent = msg; toast.classList.add("show"); setTimeout(() => toast.classList.remove("show"), 2200); };
   btn.addEventListener("click", async () => {
     const text = $("#installCmd").textContent;
@@ -1166,9 +1226,6 @@ document.querySelectorAll(".type").forEach(el => typeIO.observe(el));
     btn.classList.add("done"); btn.lastChild.textContent = "Copied";
     setTimeout(() => { btn.classList.remove("done"); btn.lastChild.textContent = "Copy"; }, 2000);
     show("Copied. Paste it into Terminal and press Return.");
-    if (out.dataset.played) return; out.dataset.played = 1;
-    const lines = [["✦ Installing ShrinkRay", ""], ["→ Downloading the latest release from GitHub", "ar"], ["→ Verifying the download", "ar"], ["→ Installing ShrinkRay in /Applications", "ar"], ["✓ Done. Drag any file to the top of your screen.", "ok"]];
-    lines.forEach(([t, c], i) => setTimeout(() => { const d = document.createElement("div"); if (c) d.className = c; d.textContent = t; out.appendChild(d); }, 300 + i * 450));
   });
   // Download buttons in the hero go straight to the DMG too, after scrolling to the install steps.
   document.querySelectorAll("[data-download]").forEach(a => a.addEventListener("click", () => {

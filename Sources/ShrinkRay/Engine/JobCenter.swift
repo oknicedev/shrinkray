@@ -76,7 +76,7 @@ final class JobCenter: ObservableObject {
         let urls = urls.filter { FileManager.default.fileExists(atPath: $0.path) }
         guard !urls.isEmpty else { return }
         let summary = DropSummary(urls)
-        let mode = mode ?? Prefs.multiDrop
+        let mode = mode ?? .zip   // the drop card lets people pick; elsewhere several files make a zip
         Log.write("submit \(urls.count) item(s), mode \(mode.rawValue)")
 
         if (summary.count > 1 || summary.folders > 0) && mode == .zip {

@@ -166,7 +166,6 @@ enum Prefs {
         static let optimizeOffice = "optimizeOffice"
         static let archiveContents = "archiveContents"
         static let saveMode = "saveMode"
-        static let multiDrop = "multiDrop"
         static let revealSingle = "revealSingle"
         static let playSound = "playSound"
         static let showMenuBarIcon = "showMenuBarIcon"
@@ -199,7 +198,6 @@ enum Prefs {
             Key.optimizeOffice: true,
             Key.archiveContents: ArchiveContents.lossless.rawValue,
             Key.saveMode: SaveMode.alongside.rawValue,
-            Key.multiDrop: MultiDrop.zip.rawValue,
             Key.revealSingle: false,
             Key.playSound: true,
             Key.showMenuBarIcon: true,
@@ -213,7 +211,6 @@ enum Prefs {
         T(rawValue: defaults.string(forKey: key) ?? "") ?? fallback
     }
 
-    static var multiDrop: MultiDrop { value(Key.multiDrop, .zip) }
     static var playSound: Bool { defaults.bool(forKey: Key.playSound) }
     static var revealSingle: Bool { defaults.bool(forKey: Key.revealSingle) }
     static var showMenuBarIcon: Bool { defaults.bool(forKey: Key.showMenuBarIcon) }

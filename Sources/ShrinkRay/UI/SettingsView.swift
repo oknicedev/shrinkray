@@ -137,7 +137,6 @@ struct BasicsPane: View {
     @EnumStorage(Prefs.Key.videoQuality, VideoQuality.balanced) var quality
     @EnumStorage(Prefs.Key.imageMode, ImageMode.lossless) var imageMode
     @EnumStorage(Prefs.Key.saveMode, SaveMode.alongside) var saveMode
-    @EnumStorage(Prefs.Key.multiDrop, MultiDrop.zip) var multiDrop
     @AppStorage(Prefs.Key.playSound) var playSound = true
     @AppStorage(Prefs.Key.showMenuBarIcon) var menuBar = true
     @AppStorage(Prefs.Key.edgeDropZone) var edgeZone = true
@@ -177,11 +176,6 @@ struct BasicsPane: View {
                 Picker(selection: $saveMode) {
                     ForEach(SaveMode.allCases) { Text($0.title).tag($0) }
                 } label: { RowLabel("Save results", saveMode.blurb) }
-                Picker(selection: $multiDrop) {
-                    ForEach(MultiDrop.allCases) { Text($0.title).tag($0) }
-                } label: {
-                    RowLabel("When dropping several files", "The drop card offers both: left half zips, right half shrinks each.")
-                }
                 Toggle(isOn: $reveal) { RowLabel("Reveal results in Finder", "Zips are always revealed.") }
             } header: { Text("Results") }
 
@@ -298,7 +292,7 @@ struct AdvancedPane: View {
                                     Prefs.Key.videoFPSCap, Prefs.Key.videoCRFOverride, Prefs.Key.hdrToSDR, Prefs.Key.imageMode,
                                     Prefs.Key.lossyQuality, Prefs.Key.imageMaxEdge, Prefs.Key.stripMetadata, Prefs.Key.pngMaxEffort,
                                     Prefs.Key.heicToJPEG, Prefs.Key.gifToMP4, Prefs.Key.pdfMode, Prefs.Key.audioMode,
-                                    Prefs.Key.optimizeOffice, Prefs.Key.archiveContents, Prefs.Key.saveMode, Prefs.Key.multiDrop] {
+                                    Prefs.Key.optimizeOffice, Prefs.Key.archiveContents, Prefs.Key.saveMode] {
                             Prefs.defaults.removeObject(forKey: key)
                         }
                     }
