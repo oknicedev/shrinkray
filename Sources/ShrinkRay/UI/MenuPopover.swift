@@ -1,0 +1,269 @@
+import AppKit
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// What you see when you click the menu bar icon: a drop well, your all-time
+/// savings, and recent results.
+struct MenuPopoverView: View {
+    @ObservedObject var center = JobCenter.shared
+    @AppStorage(Prefs.Key.totalSaved) private var totalSaved: Double = 0
+    @AppStorage(Prefs.Key.totalFiles) private var totalFiles: Int = 0
+    @State private var dropTargeted = false
+    var close: () -> Void = {}
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                RayGlyph(size: 20, active: center.isBusy)
+                Text("ShrinkRay").font(.system(size: 14, weight: .semibold))
+                Spacer()
+                Button { close(); AppDelegate.shared?.openSettings() } label: {
+                    Image(systemName: "gearshape")
+                }
+                .buttonStyle(.borderless)
+                .help("Settings…")
+                Button { NSApp.terminate(nil) } label: {
+                    Image(systemName: "power")
+                }
+                .buttonStyle(.borderless)
+                .help("Quit ShrinkRay")
+            }
+            .font(.system(size: 13))
+
+            dropWell
+
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(FileHelper.format(Int64(totalSaved)))
+                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                    .foregroundStyle(Brand.ray)
+                    .contentTransition(.numericText())
+                Text("saved across \(totalFiles) file\(totalFiles == 1 ? "" : "s")")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                Spacer()
+            }
+
+            if !center.history.isEmpty {
+                Divider()
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack {
+                        Text("Recent").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Clear") { center.clearHistory() }
+                            .buttonStyle(.borderless).font(.system(size: 11))
+                    }
+                    .padding(.horizontal, 6)
+                    .padding(.bottom, 2)
+                    ForEach(center.history.prefix(5)) { entry in
+                        HistoryRow(entry: entry) { close() }
+                    }
+                }
+            } else {
+                Text("Tip: drag files toward the very top of your screen. ShrinkRay slides out to catch them.")
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(14)
+        .frame(width: 320)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var dropWell: some View {
+        Button(action: choose) {
+            VStack(spacing: 5) {
+                Image(systemName: dropTargeted ? "arrow.down.circle.fill" : "arrow.down.circle")
+                    .font(.system(size: 24, weight: .medium))
+                    .foregroundStyle(Brand.ray)
+                    .scaleEffect(dropTargeted ? 1.15 : 1)
+                Text(dropTargeted ? "Let go!" : "Drop files or click to choose")
+                    .font(.system(size: 13, weight: .medium))
+                Text("Several files → one zip · hold ⌥ for each")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 96)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(dropTargeted ? Brand.pink.opacity(0.1) : Color.primary.opacity(0.03))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(dropTargeted ? AnyShapeStyle(Brand.pink) : AnyShapeStyle(Color.secondary.opacity(0.4)),
+                                  style: StrokeStyle(lineWidth: dropTargeted ? 1.5 : 1, dash: dropTargeted ? [] : [5, 4]))
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressStyle())
+        .onDrop(of: [.fileURL], isTargeted: $dropTargeted.animation(.spring(response: 0.25, dampingFraction: 0.6))) { providers in
+            let each = NSEvent.modifierFlags.contains(.option)
+            loadURLs(providers) { urls in
+                JobCenter.shared.submit(urls, mode: each ? .each : nil)
+            }
+            return true
+        }
+    }
+
+    private func choose() {
+        close()
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = true
+        panel.prompt = "Shrink"
+        panel.message = "Pick files or folders. Several are zipped; hold ⌥ while clicking Shrink to optimize each."
+        NSApp.activate(ignoringOtherApps: true)
+        if panel.runModal() == .OK {
+            let each = NSEvent.modifierFlags.contains(.option)
+            JobCenter.shared.submit(panel.urls, mode: each ? .each : nil)
+        }
+    }
+}
+
+func loadURLs(_ providers: [NSItemProvider], completion: @escaping @MainActor ([URL]) -> Void) {
+    let group = DispatchGroup()
+    let lock = NSLock()
+    var urls: [URL] = []
+    for p in providers where p.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
+        group.enter()
+        _ = p.loadObject(ofClass: URL.self) { url, _ in
+            if let url { lock.lock(); urls.append(url); lock.unlock() }
+            group.leave()
+        }
+    }
+    group.notify(queue: .main) {
+        let result = urls
+        MainActor.assumeIsolated { completion(result) }
+    }
+}
+
+struct HistoryRow: View {
+    let entry: HistoryEntry
+    var onOpen: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: entry.symbol)
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+                .frame(width: 20)
+            Text(entry.name)
+                .font(.system(size: 12.5))
+                .lineLimit(1).truncationMode(.middle)
+            Spacer()
+            if entry.after < entry.before {
+                Text("−\(FileHelper.percentSaved(before: entry.before, after: entry.after))%")
+                    .font(.system(size: 11.5, weight: .semibold)).monospacedDigit()
+                    .foregroundStyle(Brand.pink)
+            }
+        }
+        .padding(.horizontal, 6).padding(.vertical, 4)
+        .background(RoundedRectangle(cornerRadius: 6).fill(hovering ? Color.accentColor.opacity(0.15) : .clear))
+        .contentShape(Rectangle())
+        .onHover { hovering = $0 }
+        .onTapGesture {
+            let url = URL(fileURLWithPath: entry.path)
+            if FileManager.default.fileExists(atPath: url.path) {
+                NSWorkspace.shared.activateFileViewerSelecting([url])
+                onOpen()
+            }
+        }
+        .help(entry.path)
+    }
+}
+
+// MARK: - Status item
+
+/// The menu bar icon. Click for the popover; drop files straight onto it, too.
+@MainActor
+final class StatusItemController: NSObject, NSPopoverDelegate {
+    private var item: NSStatusItem?
+    private let popover = NSPopover()
+    private var busyObserver: Any?
+
+    func install() {
+        guard item == nil else { return }
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        item.button?.image = Self.icon
+        item.button?.target = self
+        item.button?.action = #selector(toggle)
+        if let button = item.button {
+            let target = StatusDropView(frame: button.bounds)
+            target.autoresizingMask = [.width, .height]
+            button.addSubview(target)
+        }
+        self.item = item
+        popover.behavior = .transient
+        popover.animates = true
+        popover.delegate = self
+    }
+
+    func remove() {
+        if let item { NSStatusBar.system.removeStatusItem(item) }
+        item = nil
+    }
+
+    @objc private func toggle() {
+        guard let button = item?.button else { return }
+        if popover.isShown { popover.performClose(nil); return }
+        let host = NSHostingController(rootView: MenuPopoverView(close: { [weak self] in self?.popover.performClose(nil) }))
+        // Size the popover from SwiftUI's real layout; otherwise it guesses too short and
+        // the header slides under the popover's top edge.
+        host.sizingOptions = [.preferredContentSize]
+        host.view.layoutSubtreeIfNeeded()
+        popover.contentSize = host.view.fittingSize
+        popover.contentViewController = host
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        popover.contentViewController?.view.window?.makeKey()
+    }
+
+    /// A template glyph: three nested squares closing in on a dot.
+    static let icon: NSImage = {
+        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
+            NSColor.black.setStroke()
+            for (i, inset) in [1.0, 4.0].enumerated() {
+                let r = rect.insetBy(dx: inset, dy: inset)
+                let p = NSBezierPath(roundedRect: r, xRadius: 4 - CGFloat(i), yRadius: 4 - CGFloat(i))
+                p.lineWidth = 1.5
+                p.stroke()
+            }
+            NSColor.black.setFill()
+            NSBezierPath(roundedRect: rect.insetBy(dx: 7, dy: 7), xRadius: 1.2, yRadius: 1.2).fill()
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }()
+}
+
+/// Sits on the status item button: accepts file drops, passes clicks through.
+final class StatusDropView: NSView {
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        registerForDraggedTypes([.fileURL] + NSFilePromiseReceiver.readableDraggedTypes.map { NSPasteboard.PasteboardType($0) })
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }   // clicks go to the button
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        superview?.layer?.backgroundColor = Brand.nsPink.withAlphaComponent(0.35).cgColor
+        superview?.layer?.cornerRadius = 4
+        return .copy
+    }
+
+    override func draggingExited(_ sender: NSDraggingInfo?) { superview?.layer?.backgroundColor = nil }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        superview?.layer?.backgroundColor = nil
+        let each = NSEvent.modifierFlags.contains(.option)
+        return DropReceiver.receive(sender.draggingPasteboard) { urls, promised in
+            JobCenter.shared.submit(urls, mode: each ? .each : nil, promised: promised)
+        }
+    }
+}
