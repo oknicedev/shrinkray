@@ -50,7 +50,7 @@ h2 { font-size: clamp(36px, 5.4vw, 64px); }
 .lede { font-size: clamp(18px, 2vw, 21px); color: var(--ink-2); max-width: 60ch; }
 .grad { background: var(--ray); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .glitch { position: relative; display: inline-block; }
-.glitch::before, .glitch::after { content: attr(data-text); position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; }
+.glitch::before, .glitch::after { content: attr(data-text); position: absolute; inset: 0; pointer-events: none; }
 .glitch::before { color: var(--pink); transform: translateX(-.035em); opacity: .8; animation: gl-a 4.2s infinite steps(1); }
 .glitch::after { color: var(--teal); transform: translateX(.035em); opacity: .8; animation: gl-b 4.2s infinite steps(1); }
 .glitch > span { position: relative; z-index: 1; }
@@ -61,16 +61,15 @@ h2 { font-size: clamp(36px, 5.4vw, 64px); }
 .btn { --h: 52px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: var(--h); padding: 0 24px; border-radius: 999px; border: 0; font-weight: 650; font-size: 16px; text-decoration: none; cursor: pointer; white-space: nowrap; transition: transform .2s var(--snappy), box-shadow .2s, background .2s; }
 .btn svg { width: 18px; height: 18px; }
 .btn:active { transform: scale(.97); }
-.btn-ray { color: #1b0716; background: linear-gradient(100deg, #ff5cc8, var(--pink) 30%, #ff8a5c 70%, var(--amber)); background-size: 160% 100%; box-shadow: 0 10px 40px -10px rgba(255,47,185,.7), inset 0 1px 0 rgba(255,255,255,.4); animation: shimmer 6s ease-in-out infinite; }
-.btn-ray:hover { transform: translateY(-2px); box-shadow: 0 16px 50px -10px rgba(255,47,185,.85), inset 0 1px 0 rgba(255,255,255,.4); }
-@keyframes shimmer { 50% { background-position: 100% 0; } }
+.btn-ray { color: #1b0716; background: linear-gradient(100deg, #ff5cc8, var(--pink) 30%, #ff8a5c 70%, var(--amber)); background-size: 160% 100%; box-shadow: 0 10px 40px -10px rgba(255,47,185,.7), inset 0 1px 0 rgba(255,255,255,.4); transition: transform .2s var(--snappy), box-shadow .2s, background-position .6s ease; }
+.btn-ray:hover { background-position: 100% 0; transform: translateY(-2px); box-shadow: 0 16px 50px -10px rgba(255,47,185,.85), inset 0 1px 0 rgba(255,255,255,.4); }
 .btn-ghost { background: var(--card-2); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); }
 .btn-ghost:hover { background: rgba(233,255,249,.13); }
 .btn-sm { --h: 38px; padding: 0 16px; font-size: 14.5px; }
 
 /* ───────────── Nav ───────────── */
 .nav { position: fixed; inset: 0 0 auto; z-index: 50; transition: background .3s, box-shadow .3s; }
-.nav.scrolled { background: rgba(2,22,20,.72); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 1px 0 var(--line); }
+.nav.scrolled { background: rgba(2,22,20,.94); box-shadow: 0 1px 0 var(--line); }
 .nav .wrap { display: flex; align-items: center; gap: 28px; height: 64px; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 19px; letter-spacing: -.02em; text-decoration: none; }
 .brand svg { width: 32px; height: 32px; }
@@ -97,15 +96,15 @@ h2 { font-size: clamp(36px, 5.4vw, 64px); }
 
 /* The mini "top of screen" in the hero where files fly in */
 .catcher { position: absolute; top: 76px; left: 50%; transform: translateX(-50%); z-index: 2; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px 0 10px; border-radius: 14px;
-  background: rgba(6,48,44,.66); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 0 0 1px var(--line), 0 20px 50px -20px rgba(0,0,0,.7); font-weight: 650; font-size: 14px; white-space: nowrap; transition: transform .25s var(--snappy), box-shadow .25s; }
+  background: rgba(6,48,44,.94); box-shadow: 0 0 0 1px var(--line), 0 20px 50px -20px rgba(0,0,0,.7); font-weight: 650; font-size: 14px; white-space: nowrap; transition: transform .25s var(--snappy), box-shadow .25s; }
 .catcher.gulp { transform: translateX(-50%) scale(1.08); box-shadow: 0 0 0 1.5px var(--pink), 0 0 40px -6px rgba(255,47,185,.7), 0 20px 50px -20px rgba(0,0,0,.7); }
 .catcher svg { width: 26px; height: 26px; }
 .catcher .saved { color: var(--teal); font-variant-numeric: tabular-nums; }
-.chip { position: absolute; left: 0; top: 0; z-index: 0; display: flex; align-items: center; gap: 8px; padding: 7px 12px 7px 8px; border-radius: 12px; background: rgba(233,255,249,.08); box-shadow: inset 0 0 0 1px var(--line); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+.chip { position: absolute; left: 0; top: 0; z-index: 0; display: flex; align-items: center; gap: 8px; padding: 7px 12px 7px 8px; border-radius: 12px; background: rgba(8,40,37,.92); box-shadow: inset 0 0 0 1px var(--line);
   font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: none; will-change: transform, opacity; }
 .chip i { width: 22px; height: 26px; border-radius: 5px; display: grid; place-items: center; font: 800 7.5px/1 var(--font); font-style: normal; letter-spacing: .02em; color: #fff; }
 .chip small { font-weight: 500; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.chip.out { background: rgba(18,201,182,.14); box-shadow: inset 0 0 0 1px rgba(18,201,182,.4); }
+.chip.out { background: rgba(6,58,52,.94); box-shadow: inset 0 0 0 1px rgba(18,201,182,.4); }
 .chip.out small { color: var(--teal); }
 .scroll-cue { position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%); font-size: 13px; color: var(--ink-3); display: flex; flex-direction: column; align-items: center; gap: 6px; text-decoration: none; }
 .scroll-cue::after { content: ""; width: 1px; height: 34px; background: linear-gradient(var(--teal), transparent); animation: cue 2s ease-in-out infinite; transform-origin: top; }
@@ -113,7 +112,7 @@ h2 { font-size: clamp(36px, 5.4vw, 64px); }
 
 /* ───────────── Marquee ───────────── */
 .marquee { border-block: 1px solid var(--line); overflow: hidden; padding: 18px 0; background: rgba(6,48,44,.25); }
-.marquee-track { display: flex; gap: 46px; width: max-content; animation: marquee 48s linear infinite; }
+.marquee-track { display: flex; gap: 46px; width: max-content; animation: marquee 48s linear infinite; will-change: transform; }
 .marquee:hover .marquee-track { animation-play-state: paused; }
 .marquee span { display: inline-flex; align-items: baseline; gap: 10px; font-size: 16px; color: var(--ink-2); white-space: nowrap; }
 .marquee b { font-size: 22px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -321,9 +320,8 @@ kbd { font: 600 12px/1 var(--font); padding: 2px 6px; border-radius: 5px; backgr
 
 /* ───────────── Install ───────────── */
 .install { position: relative; border-radius: 32px; padding: clamp(36px, 6vw, 72px); overflow: hidden; isolation: isolate; text-align: center; background: linear-gradient(160deg, #06302c, #021614 60%); box-shadow: 0 0 0 1px var(--line); }
-.install::before { content: ""; position: absolute; inset: -40% -10% auto; height: 120%; z-index: -1; background: radial-gradient(40% 50% at 30% 50%, rgba(255,47,185,.35), transparent 70%), radial-gradient(40% 50% at 70% 50%, rgba(18,201,182,.35), transparent 70%); filter: blur(40px); animation: drift 12s ease-in-out infinite alternate; }
-@keyframes drift { to { transform: translateX(6%) rotate(6deg); } }
-.install .app-ico { width: 116px; height: 116px; margin: 0 auto 26px; animation: float 5s ease-in-out infinite; filter: drop-shadow(0 30px 40px rgba(0,0,0,.5)); }
+.install::before { content: ""; position: absolute; inset: -40% -10% auto; height: 120%; z-index: -1; background: radial-gradient(40% 50% at 30% 50%, rgba(255,47,185,.35), transparent 70%), radial-gradient(40% 50% at 70% 50%, rgba(18,201,182,.35), transparent 70%); filter: blur(40px); }
+.install .app-ico { width: 116px; height: 116px; margin: 0 auto 26px; animation: float 5s ease-in-out infinite; will-change: transform; filter: drop-shadow(0 30px 40px rgba(0,0,0,.5)); }
 @keyframes float { 50% { transform: translateY(-10px) rotate(-2deg); } }
 .install h2 { margin-bottom: 14px; }
 .install .lede { margin: 0 auto 30px; }
@@ -714,49 +712,65 @@ const io = new IntersectionObserver(es => es.forEach(e => {
 }), { rootMargin: "100px" });
 document.querySelectorAll(".hero, .marquee, .install, #screen").forEach(el => io.observe(el));
 
-/* ───────────── Hero halftone field: dots shrink under the "ray" ───────────── */
+/* ───────────── Hero halftone field: dots shrink under the "ray" ─────────────
+   Kept cheap on purpose: drawn at 1× pixels (the dots are soft anyway), at most
+   30 times a second, with all dots of one colour and opacity filled in one go
+   (~20 fills a frame instead of thousands), and not at all when the hero is off
+   screen, the tab is hidden, or nothing is moving. */
 (() => {
-  const cv = $("#field"), ctx = cv.getContext("2d"), hero = $(".hero");
-  let w, h, dpr, mx = -1e4, my = -1e4, tx = -1e4, ty = -1e4, lastMove = 0;
-  const resize = () => { dpr = Math.min(2, devicePixelRatio || 1); w = hero.clientWidth; h = hero.clientHeight; cv.width = w * dpr; cv.height = h * dpr; };
-  resize(); addEventListener("resize", resize);
+  const cv = $("#field"), ctx = cv.getContext("2d", { alpha: true }), hero = $(".hero");
+  let w = 0, h = 0, mx = -1e4, my = -1e4, tx = -1e4, ty = -1e4, lastMove = 0, running = false, last = 0;
+  const resize = () => { w = hero.clientWidth; h = hero.clientHeight; cv.width = w; cv.height = h; if (!running) draw(performance.now()); };
+  addEventListener("resize", resize);
   hero.addEventListener("pointermove", e => { const r = hero.getBoundingClientRect(); tx = e.clientX - r.left; ty = e.clientY - r.top; lastMove = performance.now(); });
   hero.addEventListener("pointerleave", () => { lastMove = 0; });
-  const sp = 22;
-  function frame(t) {
-    requestAnimationFrame(frame);
-    if (visible.get(hero) === false) return;
-    const s = t / 1000;
-    // Idle: the ray wanders by itself.
-    if (performance.now() - lastMove > 2500) { tx = w * (.5 + .34 * Math.sin(s * .37)); ty = h * (.45 + .25 * Math.sin(s * .53 + 1)); }
-    mx += (tx - mx) * .08; my += (ty - my) * .08;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, h);
+  const sp = 24, LEVELS = 7;
+  const COLORS = ["255,47,185", "255,182,39", "18,201,182"];
+  const styles = COLORS.map(c => Array.from({ length: LEVELS }, (_, i) => `rgba(${c},${(0.06 + 0.64 * i / (LEVELS - 1)).toFixed(3)})`));
+  let paths = [];
+  function draw(now) {
+    const s = now / 1000;
+    if (now - lastMove > 2500) { tx = w * (.5 + .34 * Math.sin(s * .37)); ty = h * (.45 + .25 * Math.sin(s * .53 + 1)); }
+    if (mx < -1e3) { mx = tx; my = ty; }
+    mx += (tx - mx) * .16; my += (ty - my) * .16;
+    paths = COLORS.map(() => Array.from({ length: LEVELS }, () => new Path2D()));
     const rows = Math.ceil(h / sp) + 1, cols = Math.ceil(w / sp) + 2;
     for (let r = 0; r < rows; r++) {
-      const y = r * sp, off = r % 2 ? sp / 2 : 0;
+      const y = r * sp, off = r % 2 ? sp / 2 : 0, fall = Math.max(0, 1 - y / (h * 1.05));
+      if (fall <= 0) break;
       for (let c = 0; c < cols; c++) {
         let x = c * sp + off - sp;
-        const dx = x - mx, dy = y - my, d = Math.hypot(dx, dy);
-        const pull = Math.max(0, 1 - d / 260);
-        // dots are drawn toward the ray and shrink as they get close
+        const dx = x - mx, dy = y - my, d = Math.sqrt(dx * dx + dy * dy);
+        const pull = d < 260 ? 1 - d / 260 : 0;
         x -= dx * pull * .18; const yy = y - dy * pull * .18;
         const wave = .5 + .5 * Math.sin(d * .03 - s * 1.6);
-        const fall = Math.max(0, 1 - y / (h * 1.05));
-        let rad = sp * .3 * (.35 + .65 * wave) * (.3 + .7 * fall) * (1 - pull * .85);
-        if (rad < .4) continue;
-        const left = x / w;
-        const col = pull > .25 ? "18,201,182" : left < .5 ? "255,47,185" : "255,182,39";
-        ctx.fillStyle = `rgba(${col},${(.06 + .22 * fall * wave + pull * .5).toFixed(3)})`;
-        ctx.beginPath(); ctx.arc(x, yy, rad, 0, 6.283); ctx.fill();
+        const rad = sp * .3 * (.35 + .65 * wave) * (.3 + .7 * fall) * (1 - pull * .85);
+        if (rad < .5) continue;
+        const ci = pull > .25 ? 2 : x < w / 2 ? 0 : 1;
+        const a = Math.min(.7, .06 + .22 * fall * wave + pull * .5);
+        const li = Math.min(LEVELS - 1, Math.round((a - .06) / .64 * (LEVELS - 1)));
+        const p = paths[ci][li];
+        p.moveTo(x + rad, yy); p.arc(x, yy, rad, 0, 6.2832);
       }
     }
-    // the ray itself: a soft teal core
+    ctx.clearRect(0, 0, w, h);
+    for (let ci = 0; ci < 3; ci++) for (let li = 0; li < LEVELS; li++) { ctx.fillStyle = styles[ci][li]; ctx.fill(paths[ci][li]); }
     const g = ctx.createRadialGradient(mx, my, 0, mx, my, 120);
     g.addColorStop(0, "rgba(18,201,182,.22)"); g.addColorStop(1, "rgba(18,201,182,0)");
     ctx.fillStyle = g; ctx.fillRect(mx - 120, my - 120, 240, 240);
   }
-  if (!reduced) requestAnimationFrame(frame); else { mx = w / 2; my = h / 2; frame(0); }
+  function frame(now) {
+    if (!running) return;
+    requestAnimationFrame(frame);
+    if (now - last < 33) return;          // 30 fps is plenty for drifting dots
+    last = now; draw(now);
+  }
+  const start = () => { if (running || reduced) return; running = true; requestAnimationFrame(frame); };
+  const stop = () => { running = false; };
+  new IntersectionObserver(([e]) => e.isIntersecting && !document.hidden ? start() : stop()).observe(hero);
+  document.addEventListener("visibilitychange", () => document.hidden ? stop() : (hero.getBoundingClientRect().bottom > 0 && start()));
+  resize();
+  if (reduced) { mx = tx = w / 2; my = ty = h / 2; draw(0); }
 })();
 
 /* ───────────── Hero chips: files fly up into the catcher and come back smaller ───────────── */
