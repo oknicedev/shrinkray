@@ -123,7 +123,7 @@ final class Updater: ObservableObject {
     @Published private(set) var lastCheckError: String?
 
     private var timer: Timer?
-    private static let checkInterval: TimeInterval = 6 * 60 * 60
+    private static let checkInterval: TimeInterval = 12 * 60 * 60   // plus once at launch
 
     static let feedURL: URL = {
         #if DEBUG
@@ -164,9 +164,9 @@ final class Updater: ObservableObject {
         #endif
     }
 
-    /// Re-checks if the last check is more than an hour old (e.g. when Settings opens).
+    /// Re-checks if the last check is older than the regular interval (e.g. when Settings opens).
     func checkIfStale() {
-        if let last = lastChecked, Date().timeIntervalSince(last) < 3600 { return }
+        if let last = lastChecked, Date().timeIntervalSince(last) < Self.checkInterval { return }
         Task { await check() }
     }
 
