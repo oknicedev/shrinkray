@@ -29,9 +29,17 @@ Originals are never touched unless you choose "Replace the original", and then t
 
 ## Install
 
+**Download** [ShrinkRay.dmg](https://github.com/oknicedev/shrinkray/releases/latest/download/ShrinkRay.dmg),
+open it and drag ShrinkRay onto Applications. The build isn't notarized, so the first launch
+needs **System Settings → Privacy & Security → Open Anyway** (once).
+
+**Or in Terminal**, which verifies the download and skips that dialog:
+
 ```bash
-scripts/build-app.sh --install
+curl -fsSL https://raw.githubusercontent.com/oknicedev/shrinkray/main/scripts/install.sh | bash
 ```
+
+**From source:** `scripts/build-app.sh --install`.
 
 First launch shows a short intro and installs the small tools (oxipng, pngquant, gifsicle, qpdf,
 MozJPEG) through Homebrew. Without Homebrew it fetches oxipng directly. ffmpeg (≈90 MB static build,
@@ -39,6 +47,25 @@ kept in `~/Library/Application Support/ShrinkRay/bin`) and Ghostscript are opt-i
 Settings → Tools. Tools already on the Mac are found and used.
 
 Remove everything: `scripts/uninstall.sh` (Homebrew tools are left alone).
+
+## Updates
+
+ShrinkRay checks GitHub Releases every 6 hours and whenever Settings opens. When a new
+version is out, a red dot appears on the menu bar icon, the gear in the menu and the
+General tab; **Install & Restart** downloads it, checks its SHA-256, bundle ID, version and
+code signature (it must come from the same signer as the running copy), swaps it in and
+relaunches. Settings → About has **Check Now**.
+
+## Releasing
+
+```bash
+scripts/release.sh            # dist/ShrinkRay-<v>.dmg, ShrinkRay.dmg, ShrinkRay.app.zip + .sha256
+scripts/publish.sh 1.1        # bump, build, commit, push, create the GitHub release
+```
+
+Ad-hoc signed unless `SIGN_IDENTITY` (or `scripts/signing.local`, see the example) names a
+certificate you own. Keep the same certificate from release to release: the updater refuses
+a build signed by someone else. `NOTARY_PROFILE` notarizes.
 
 ## Command line
 

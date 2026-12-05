@@ -27,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             MainActor.assumeIsolated { self?.syncStatusItem() }
         }
 
+        if !isDemo { Updater.shared.start() }
         if isDemo {
             runDemo()
             return
@@ -68,6 +69,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func openSettings(tab: SettingsTab? = nil) {
         ToolManager.shared.refresh()
+        Updater.shared.checkIfStale()
         if settings == nil { settings = SettingsWindowController() }
         if let tab { settings?.select(tab) }
         present(settings!.window!)

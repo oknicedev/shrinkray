@@ -1,5 +1,6 @@
-// Draws ShrinkRay's app icon with Core Graphics.
-//   swift draw.swift icon <out.png>    1024×1024 master
+// Draws ShrinkRay's artwork with Core Graphics.
+//   swift draw.swift icon <out.png>             1024×1024 app icon master
+//   swift draw.swift dmg  <out.png> <scale>     DMG window background (660×500 pt)
 import AppKit
 
 func color(_ hex: UInt32, _ a: CGFloat = 1) -> CGColor {
@@ -81,14 +82,112 @@ func drawIcon(_ c: CGContext, _ s: CGFloat) {
     c.restoreGState()
 }
 
+// DMG window: light, airy, on brand. Icons (100 pt) sit at x=170 and x=490, y=180
+// from the top; the read-me sits at x=330, y=390.
+func drawDMG(_ c: CGContext, scale k: CGFloat) {
+    let w = 660 * k, h = 500 * k
+    c.drawLinearGradient(gradient([color(0xFFFBF7), color(0xFFF1F8), color(0xEFFBF9)]),
+                         start: CGPoint(x: 0, y: h), end: CGPoint(x: w, y: 0), options: [])
+
+    // Halftone field rising from the bottom edge, pink on the left fading to teal.
+    let spacing = 15 * k
+    var row = 0
+    var y: CGFloat = 0
+    while y < h * 0.55 {
+        var x = row % 2 == 0 ? 0 : spacing / 2
+        while x < w + spacing {
+            let fall = 1 - y / (h * 0.55)
+            let wave = 0.5 + 0.5 * sin(Double(x / k) * 0.035 + Double(y / k) * 0.05)
+            let r = spacing * 0.36 * fall * (0.45 + 0.55 * wave)
+            if r > 0.5 * k {
+                let mix = x / w
+                c.setFillColor(color(mix < 0.5 ? pink : teal, 0.10 + 0.16 * fall))
+                c.fillEllipse(in: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2))
+            }
+            x += spacing
+        }
+        y += spacing; row += 1
+    }
+    // Soft glow behind each icon.
+    for (cx, hex) in [(170 as CGFloat, pink), (490, teal)] {
+        let p = CGPoint(x: cx * k, y: h - 180 * k)
+        c.drawRadialGradient(gradient([color(hex, 0.16), color(hex, 0)]), startCenter: p, startRadius: 0,
+                             endCenter: p, endRadius: 110 * k, options: [])
+    }
+
+    // The ray: a train of rounded squares that shrink as they travel toward
+    // Applications, pink to amber. The app gets "shrunk" on its way in.
+    let count = 6
+    let fromX: CGFloat = 250, toX: CGFloat = 398
+    for i in 0..<count {
+        let t = CGFloat(i) / CGFloat(count - 1)
+        let size = (26 - 16 * t) * k
+        let cx = (fromX + (toX - fromX) * t) * k
+        let cy = h - 180 * k + sin(t * .pi) * 14 * k
+        let r = CGRect(x: cx - size / 2, y: cy - size / 2, width: size, height: size)
+        let path = CGPath(roundedRect: r, cornerWidth: size * 0.28, cornerHeight: size * 0.28, transform: nil)
+        let col = blend(pink, amber, t)
+        c.saveGState()
+        c.setShadow(offset: .zero, blur: 8 * k, color: color(col, 0.55))
+        c.addPath(path); c.setStrokeColor(color(col, 0.35 + 0.6 * t)); c.setLineWidth(max(1.6, 3.4 - 1.6 * t) * k)
+        c.strokePath()
+        c.restoreGState()
+    }
+    // Chevron head in amber, then the teal core it lands on.
+    let tip = CGPoint(x: 424 * k, y: h - 180 * k)
+    c.setLineCap(.round); c.setLineJoin(.round)
+    c.setStrokeColor(color(amber)); c.setLineWidth(4.5 * k)
+    c.move(to: CGPoint(x: tip.x - 11 * k, y: tip.y + 12 * k))
+    c.addLine(to: tip)
+    c.addLine(to: CGPoint(x: tip.x - 11 * k, y: tip.y - 12 * k))
+    c.strokePath()
+
+    func text(_ s: String, size: CGFloat, weight: NSFont.Weight, hex: UInt32, alpha: CGFloat, y: CGFloat) {
+        let attr = NSAttributedString(string: s, attributes: [
+            .font: NSFont.systemFont(ofSize: size * k, weight: weight),
+            .foregroundColor: NSColor(cgColor: color(hex, alpha))!,
+        ])
+        let sz = attr.size()
+        attr.draw(at: CGPoint(x: (w - sz.width) / 2, y: h - y * k - sz.height / 2))
+    }
+    // Title with the brand's off-register pink/teal ghosts.
+    text("Install ShrinkRay", size: 24, weight: .bold, hex: pink, alpha: 0.55, y: 51.5)
+    c.saveGState(); c.translateBy(x: 2.4 * k, y: 0)
+    text("Install ShrinkRay", size: 24, weight: .bold, hex: teal, alpha: 0.55, y: 52)
+    c.restoreGState()
+    c.saveGState(); c.translateBy(x: 1.2 * k, y: 0)
+    text("Install ShrinkRay", size: 24, weight: .bold, hex: night, alpha: 0.92, y: 52)
+    c.restoreGState()
+    text("Drag the app onto the Applications folder", size: 13, weight: .regular, hex: night, alpha: 0.55, y: 84)
+    text("Then drag any file to the top of your screen. OK, nice!", size: 12, weight: .medium, hex: 0xC4128A, alpha: 0.8, y: 292)
+    c.setStrokeColor(color(night, 0.10)); c.setLineWidth(1 * k)
+    c.move(to: CGPoint(x: 230 * k, y: h - 325 * k)); c.addLine(to: CGPoint(x: 430 * k, y: h - 325 * k)); c.strokePath()
+}
+
+func blend(_ a: UInt32, _ b: UInt32, _ t: CGFloat) -> UInt32 {
+    func ch(_ v: UInt32, _ s: UInt32) -> CGFloat { CGFloat((v >> s) & 0xff) }
+    func mix(_ s: UInt32) -> UInt32 { UInt32(ch(a, s) + (ch(b, s) - ch(a, s)) * t) << s }
+    return mix(16) | mix(8) | mix(0)
+}
+
+func render(_ pw: Int, _ ph: Int, _ out: String, _ draw: (CGContext) -> Void) {
+    let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: pw, pixelsHigh: ph, bitsPerSample: 8, samplesPerPixel: 4,
+                               hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+    NSGraphicsContext.saveGraphicsState()
+    let ctx = NSGraphicsContext(bitmapImageRep: rep)!
+    NSGraphicsContext.current = ctx
+    draw(ctx.cgContext)
+    NSGraphicsContext.restoreGraphicsState()
+    try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: out))
+}
+
 let args = CommandLine.arguments
-guard args.count >= 3, args[1] == "icon" else { print("usage: draw.swift icon <out.png>"); exit(1) }
-let px = 1024
-let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: px, pixelsHigh: px, bitsPerSample: 8, samplesPerPixel: 4,
-                           hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
-NSGraphicsContext.saveGraphicsState()
-let ctx = NSGraphicsContext(bitmapImageRep: rep)!
-NSGraphicsContext.current = ctx
-drawIcon(ctx.cgContext, CGFloat(px))
-NSGraphicsContext.restoreGraphicsState()
-try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: args[2]))
+switch args.count >= 3 ? args[1] : "" {
+case "icon":
+    render(1024, 1024, args[2]) { drawIcon($0, 1024) }
+case "dmg":
+    let k = CGFloat(Double(args.count > 3 ? args[3] : "1") ?? 1)
+    render(Int(660 * k), Int(500 * k), args[2]) { drawDMG($0, scale: k) }
+default:
+    print("usage: draw.swift icon|dmg <out.png> [scale]"); exit(1)
+}

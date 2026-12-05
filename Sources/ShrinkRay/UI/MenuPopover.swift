@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -6,6 +7,7 @@ import UniformTypeIdentifiers
 /// savings, and recent results.
 struct MenuPopoverView: View {
     @ObservedObject var center = JobCenter.shared
+    @ObservedObject var updater = Updater.shared
     @AppStorage(Prefs.Key.totalSaved) private var totalSaved: Double = 0
     @AppStorage(Prefs.Key.totalFiles) private var totalFiles: Int = 0
     @State private var dropTargeted = false
@@ -19,6 +21,9 @@ struct MenuPopoverView: View {
                 Spacer()
                 Button { close(); AppDelegate.shared?.openSettings() } label: {
                     Image(systemName: "gearshape")
+                        .overlay(alignment: .topTrailing) {
+                            if updater.available != nil { UpdateDot(size: 7).offset(x: 3, y: -3) }
+                        }
                 }
                 .buttonStyle(.borderless)
                 .help("Settings…")
@@ -29,6 +34,21 @@ struct MenuPopoverView: View {
                 .help("Quit ShrinkRay")
             }
             .font(.system(size: 13))
+
+            if let update = updater.available {
+                HStack(spacing: 8) {
+                    Image(systemName: "arrow.down.circle.fill").foregroundStyle(Color.accentColor)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Version \(update.version) is available").font(.system(size: 12, weight: .semibold))
+                        Button("What’s New") { NSWorkspace.shared.open(update.notesURL) }
+                            .buttonStyle(.link).font(.system(size: 11))
+                    }
+                    Spacer()
+                    UpdateActionButton(update: update).controlSize(.small)
+                }
+                .padding(10)
+                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.accentColor.opacity(0.1)))
+            }
 
             dropWell
 
@@ -182,7 +202,7 @@ struct HistoryRow: View {
 final class StatusItemController: NSObject, NSPopoverDelegate {
     private var item: NSStatusItem?
     private let popover = NSPopover()
-    private var busyObserver: Any?
+    private var updateObserver: AnyCancellable?
 
     func install() {
         guard item == nil else { return }
@@ -196,6 +216,9 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
             button.addSubview(target)
         }
         self.item = item
+        updateObserver = Updater.shared.$available
+            .receive(on: RunLoop.main)
+            .sink { [weak self] update in self?.item?.button?.image = update == nil ? Self.icon : Self.iconWithDot }
         popover.behavior = .transient
         popover.animates = true
         popover.delegate = self
@@ -204,6 +227,37 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     func remove() {
         if let item { NSStatusBar.system.removeStatusItem(item) }
         item = nil
+        updateObserver = nil
+    }
+
+    /// The glyph plus a red dot. Not a template (the dot must stay red), so the glyph
+    /// is drawn in the menu bar's text color for the current appearance.
+    static var iconWithDot: NSImage {
+        withDot(icon, tintGlyph: true)
+    }
+
+    static func withDot(_ base: NSImage, tintGlyph: Bool = true) -> NSImage {
+        let size = base.size
+        let image = NSImage(size: size, flipped: false) { rect in
+            let glyph = base.copy() as! NSImage
+            glyph.isTemplate = false
+            glyph.draw(in: rect)
+            if tintGlyph {
+                NSColor.labelColor.set()
+                rect.fill(using: .sourceAtop)
+            }
+            // Punch a ring so the dot reads on any background, then the dot.
+            let d = max(6, size.width * 0.42)
+            let dot = NSRect(x: rect.maxX - d, y: rect.maxY - d, width: d, height: d)
+            NSGraphicsContext.current?.compositingOperation = .clear
+            NSBezierPath(ovalIn: dot.insetBy(dx: -1.5, dy: -1.5)).fill()
+            NSGraphicsContext.current?.compositingOperation = .sourceOver
+            NSColor.systemRed.setFill()
+            NSBezierPath(ovalIn: dot).fill()
+            return true
+        }
+        image.isTemplate = false
+        return image
     }
 
     @objc private func toggle() {

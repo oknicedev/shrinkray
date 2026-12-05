@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 
 enum SettingsTab: Int, CaseIterable, Identifiable {
@@ -26,6 +27,7 @@ enum SettingsTab: Int, CaseIterable, Identifiable {
 @MainActor
 final class SettingsWindowController: NSWindowController {
     private let tabs = NSTabViewController()
+    private var updateObserver: AnyCancellable?
     static let paneSize = NSSize(width: 560, height: 600)
 
     init() {
@@ -58,6 +60,15 @@ final class SettingsWindowController: NSWindowController {
         window.isReleasedWhenClosed = false
         super.init(window: window)
         window.center()
+        updateObserver = Updater.shared.$available
+            .receive(on: RunLoop.main)
+            .sink { [weak self] update in self?.badgeGeneralTab(update != nil) }
+    }
+
+    private func badgeGeneralTab(_ on: Bool) {
+        guard let item = tabs.tabViewItems.first,
+              let base = NSImage(systemSymbolName: SettingsTab.basics.symbol, accessibilityDescription: "General") else { return }
+        item.image = on ? StatusItemController.withDot(base) : base
     }
 
     @available(*, unavailable)
@@ -136,6 +147,7 @@ struct BasicsPane: View {
 
     var body: some View {
         Form {
+            UpdateBanner()
             Section {
                 Picker("Quality", selection: $quality) {
                     ForEach(VideoQuality.allCases) { Text($0.title).tag($0) }
@@ -449,6 +461,7 @@ struct AboutPane: View {
                 Button("oknice.dev") { NSWorkspace.shared.open(URL(string: "https://oknice.dev")!) }
                 Button("Replay the Intro") { AppDelegate.shared?.showOnboarding() }
             }
+            UpdateStatusRow().padding(.top, 4)
             Spacer()
             Text("Made with love by OK, nice! · Low drama, high five.")
                 .font(.caption).foregroundStyle(.secondary)
