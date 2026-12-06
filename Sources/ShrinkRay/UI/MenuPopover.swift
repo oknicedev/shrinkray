@@ -288,18 +288,22 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         popover.contentViewController?.view.window?.makeKey()
     }
 
-    /// A template glyph: three nested squares closing in on a dot.
+    /// A template glyph: the Tunnel mark. Frames step down in size and drift toward the
+    /// top right, fading in as they go, ending in a solid core.
     static let icon: NSImage = {
-        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
-            NSColor.black.setStroke()
-            for (i, inset) in [1.0, 4.0].enumerated() {
-                let r = rect.insetBy(dx: inset, dy: inset)
-                let p = NSBezierPath(roundedRect: r, xRadius: 4 - CGFloat(i), yRadius: 4 - CGFloat(i))
-                p.lineWidth = 1.5
+        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { _ in
+            // (x, y, side, corner, alpha), y down
+            let frames: [(CGFloat, CGFloat, CGFloat, CGFloat, CGFloat)] = [
+                (1, 1, 16, 4.2, 0.5), (4.3, 3.1, 10.8, 3, 0.75), (7.4, 5, 6.2, 1.9, 1),
+            ]
+            for f in frames {
+                NSColor.black.withAlphaComponent(f.4).setStroke()
+                let p = NSBezierPath(roundedRect: NSRect(x: f.0, y: f.1, width: f.2, height: f.2), xRadius: f.3, yRadius: f.3)
+                p.lineWidth = 1.3
                 p.stroke()
             }
             NSColor.black.setFill()
-            NSBezierPath(roundedRect: rect.insetBy(dx: 7, dy: 7), xRadius: 1.2, yRadius: 1.2).fill()
+            NSBezierPath(roundedRect: NSRect(x: 9.4, y: 6.9, width: 2.6, height: 2.6), xRadius: 0.7, yRadius: 0.7).fill()
             return true
         }
         image.isTemplate = true

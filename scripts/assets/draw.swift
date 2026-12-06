@@ -31,55 +31,41 @@ func drawIcon(_ c: CGContext, _ s: CGFloat) {
     c.drawLinearGradient(gradient([color(0x064A44), color(night), color(deep)]),
                          start: CGPoint(x: tile.minX, y: tile.maxY), end: CGPoint(x: tile.maxX, y: tile.minY), options: [])
 
-    // Halftone field radiating from the centre: dots grow toward the core.
     let center = CGPoint(x: tile.midX, y: tile.midY)
-    let spacing = 34 * k
-    var row = 0
-    var y = tile.minY
-    while y < tile.maxY + spacing {
-        var x = tile.minX + (row % 2 == 0 ? 0 : spacing / 2)
-        while x < tile.maxX + spacing {
-            let d = hypot(x - center.x, y - center.y) / (tile.width * 0.72)
-            let r = spacing * 0.42 * max(0, 1 - d) * (0.55 + 0.45 * sin(Double(d) * 18).magnitude)
-            if r > 0.8 * k {
-                let mix = (x - tile.minX) / tile.width
-                c.setFillColor(color(mix < 0.5 ? pink : teal, 0.32 + 0.3 * (1 - d)))
-                c.fillEllipse(in: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2))
-            }
-            x += spacing
-        }
-        y += spacing; row += 1
-    }
     // Soft top highlight
     c.drawRadialGradient(gradient([color(0xFFFFFF, 0.16), color(0xFFFFFF, 0)]),
                          startCenter: CGPoint(x: tile.midX, y: tile.maxY), startRadius: 0,
                          endCenter: CGPoint(x: tile.midX, y: tile.maxY), endRadius: 600 * k, options: [])
     c.restoreGState()
 
-    // Nested squares closing in on a glowing core, with pink/teal chromatic offsets.
-    let sizes: [CGFloat] = [520, 380, 250]
-    let strokes: [UInt32] = [pink, amber, pink]
-    for (i, size) in sizes.enumerated() {
-        let r = CGRect(x: center.x - size * k / 2, y: center.y - size * k / 2, width: size * k, height: size * k)
-        let corner = size * 0.24 * k
-        let path = CGPath(roundedRect: r, cornerWidth: corner, cornerHeight: corner, transform: nil)
-        let width = (34 - CGFloat(i) * 6) * k
-        for (dx, col) in [(-9 * k, pink), (9 * k, teal)] where i == 0 {
-            c.saveGState()
-            c.translateBy(x: dx, y: 0)
-            c.addPath(path); c.setStrokeColor(color(col, 0.55)); c.setLineWidth(width); c.strokePath()
-            c.restoreGState()
+    // Tunnel: rounded squares stepping down in size and drifting toward the top right,
+    // pink to amber, ending in a bright core. Drawn on a 100-unit grid (y down) that
+    // spans 552 of the icon's 1024 points.
+    let u = 5.52 * k, ox = center.x - 50 * u, oy = center.y + 50 * u
+    func box(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ r: CGFloat) -> CGPath {
+        CGPath(roundedRect: CGRect(x: ox + x * u, y: oy - (y + w) * u, width: w * u, height: w * u),
+               cornerWidth: r * u, cornerHeight: r * u, transform: nil)
+    }
+    let frames: [(CGFloat, CGFloat, CGFloat, CGFloat, UInt32)] = [
+        (8, 8, 84, 22, pink), (25, 20, 60, 16, 0xFF6F86), (40, 30, 40, 11, 0xFF9350), (53, 38, 22, 6, amber),
+    ]
+    for (i, f) in frames.enumerated() {
+        let path = box(f.0, f.1, f.2, f.3)
+        if i == 0 {   // the brand's off-register pink/teal ghosts on the outer frame
+            for (dx, col) in [(-8 * k, pink), (8 * k, teal)] {
+                c.saveGState(); c.translateBy(x: dx, y: 0)
+                c.addPath(path); c.setStrokeColor(color(col, 0.45)); c.setLineWidth(5 * u); c.strokePath()
+                c.restoreGState()
+            }
         }
         c.saveGState()
-        c.setShadow(offset: .zero, blur: 30 * k, color: color(strokes[i], 0.8))
-        c.addPath(path); c.setStrokeColor(color(i == 0 ? ink : strokes[i])); c.setLineWidth(width); c.strokePath()
+        c.setShadow(offset: .zero, blur: 26 * k, color: color(f.4, 0.75))
+        c.addPath(path); c.setStrokeColor(color(f.4)); c.setLineWidth(5 * u); c.strokePath()
         c.restoreGState()
     }
-    let core = CGRect(x: center.x - 60 * k, y: center.y - 60 * k, width: 120 * k, height: 120 * k)
     c.saveGState()
-    c.setShadow(offset: .zero, blur: 60 * k, color: color(teal, 1))
-    c.addPath(CGPath(roundedRect: core, cornerWidth: 26 * k, cornerHeight: 26 * k, transform: nil))
-    c.setFillColor(color(teal)); c.fillPath()
+    c.setShadow(offset: .zero, blur: 50 * k, color: color(teal, 1))
+    c.addPath(box(62, 44, 9, 2.5)); c.setFillColor(color(ink)); c.fillPath()
     c.restoreGState()
 }
 

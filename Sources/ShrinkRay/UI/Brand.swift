@@ -94,32 +94,49 @@ struct Halftone: View {
     }
 }
 
-/// The ShrinkRay mark: nested rounded squares pulled toward a bright core.
+/// The ShrinkRay mark (Tunnel): rounded squares stepping down in size and drifting
+/// right, pink to amber, ending in a bright core. Active, the frames stream inward.
 struct RayGlyph: View {
     var size: CGFloat = 56
     var active = false
     var paused = false
 
+    // On a 100-unit grid: centre x, centre y, side. The last entry is the core.
+    private static let frames: [(CGFloat, CGFloat, CGFloat)] = [(50, 50, 84), (55, 50, 60), (60, 50, 40), (64, 49, 22)]
+    private static let colors: [Color] = [Brand.pink, Color(hex: 0xFF6F86), Color(hex: 0xFF9350), Brand.amber]
+    private static let core: (CGFloat, CGFloat, CGFloat) = (66.5, 48.5, 11)
+
     var body: some View {
         TimelineView(.animation(minimumInterval: 1 / 60, paused: paused || !active)) { tl in
             let t = active ? tl.date.timeIntervalSinceReferenceDate : 0
-            ZStack {
-                ForEach(0..<3, id: \.self) { i in
-                    let cycle = (t * 0.9 + Double(i) / 3).truncatingRemainder(dividingBy: 1)
-                    let scale = active ? 1 - cycle * 0.7 : 1 - Double(i) * 0.24
-                    let opacity = active ? sin(cycle * .pi) : 1 - Double(i) * 0.15
-                    RoundedRectangle(cornerRadius: size * 0.26 * scale, style: .continuous)
-                        .strokeBorder(i % 2 == 0 ? Brand.pink : Brand.amber, lineWidth: max(1.5, size * 0.06))
-                        .frame(width: size * scale, height: size * scale)
-                        .opacity(opacity)
+            let u = size / 100
+            ZStack(alignment: .topLeading) {
+                ForEach(0..<4, id: \.self) { i in
+                    let f = frame(i, t)
+                    RoundedRectangle(cornerRadius: f.side * 0.26 * u, style: .continuous)
+                        .stroke(Self.colors[i], lineWidth: max(1.2, size * 0.05))
+                        .frame(width: f.side * u, height: f.side * u)
+                        .opacity(f.opacity)
+                        .offset(x: (f.x - f.side / 2) * u, y: (f.y - f.side / 2) * u)
                 }
-                RoundedRectangle(cornerRadius: size * 0.08, style: .continuous)
+                let c = Self.core
+                RoundedRectangle(cornerRadius: c.2 * 0.28 * u, style: .continuous)
                     .fill(Brand.teal)
-                    .frame(width: size * 0.22, height: size * 0.22)
+                    .frame(width: c.2 * u, height: c.2 * u)
                     .shadow(color: Brand.teal.opacity(0.7), radius: active ? 6 : 2)
+                    .offset(x: (c.0 - c.2 / 2) * u, y: (c.1 - c.2 / 2) * u)
             }
-            .frame(width: size, height: size)
+            .frame(width: size, height: size, alignment: .topLeading)
         }
+    }
+
+    /// At rest, frame i sits where the mark draws it. Active, each frame travels the
+    /// whole tunnel, outer to inner, a quarter cycle behind the one before.
+    private func frame(_ i: Int, _ t: Double) -> (x: CGFloat, y: CGFloat, side: CGFloat, opacity: Double) {
+        guard active else { let f = Self.frames[i]; return (f.0, f.1, f.2, 1) }
+        let p = CGFloat((t * 0.9 + Double(i) / 4).truncatingRemainder(dividingBy: 1))
+        let a = Self.frames[0], b = Self.frames[3]
+        return (a.0 + (b.0 - a.0) * p, a.1 + (b.1 - a.1) * p, a.2 + (b.2 - a.2) * p, sin(Double(p) * .pi))
     }
 }
 
