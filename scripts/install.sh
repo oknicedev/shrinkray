@@ -1,14 +1,14 @@
 #!/bin/bash
-# ShrinkRay installer: https://shrinkray.oknice.dev
+# ShrinkTank installer: https://shrinktank.oknice.dev
 #
-#   curl -fsSL https://shrinkray.oknice.dev/install.sh | bash
+#   curl -fsSL https://shrinktank.oknice.dev/install.sh | bash
 #
 # What it does, in order:
-#   1. Downloads ShrinkRay.app.zip and its .sha256 from the latest GitHub release
-#      (github.com/oknicedev/shrinkray) over HTTPS.
-#   2. Checks the SHA-256, that the app is ShrinkRay (bundle id) and that its code
+#   1. Downloads ShrinkTank.app.zip and its .sha256 from the latest GitHub release
+#      (github.com/oknicedev/shrinktank) over HTTPS.
+#   2. Checks the SHA-256, that the app is ShrinkTank (bundle id) and that its code
 #      signature is intact. Stops if anything doesn't match.
-#   3. Quits ShrinkRay if it's running, installs the new copy in /Applications
+#   3. Quits ShrinkTank if it's running, installs the new copy in /Applications
 #      (or ~/Applications if that isn't writable) and opens it.
 #
 # Files downloaded with curl aren't marked as "downloaded from the internet", so
@@ -24,7 +24,7 @@ set -euo pipefail
 # Everything is inside main(), which only runs once the whole script has been
 # downloaded, so a dropped connection can't run half an installer.
 main() {
-  local repo="oknicedev/shrinkray"
+  local repo="oknicedev/shrinktank"
   local base="${SR_INSTALL_BASE:-https://github.com/$repo/releases/latest/download}"
   local bundle_id="dev.oknice.shrinkray"
   local curl_opts=(--fail --silent --show-error --location --retry 2)
@@ -35,12 +35,12 @@ main() {
   die()  { printf '\n  \033[31m✗ %s\033[0m\n\n' "$*" >&2; exit 1; }
 
   echo
-  bold "✦ Installing ShrinkRay"
+  bold "✦ Installing ShrinkTank"
 
   # --- Checks ------------------------------------------------------------------
-  [[ "$(uname -s)" == "Darwin" ]] || die "ShrinkRay is a macOS app."
+  [[ "$(uname -s)" == "Darwin" ]] || die "ShrinkTank is a macOS app."
   local major; major="$(sw_vers -productVersion | cut -d. -f1)"
-  (( major >= 14 )) || die "ShrinkRay needs macOS 14 or later (this Mac has $(sw_vers -productVersion))."
+  (( major >= 14 )) || die "ShrinkTank needs macOS 14 or later (this Mac has $(sw_vers -productVersion))."
 
   local dest="${SR_INSTALL_DIR:-}"
   if [[ -z "$dest" ]]; then
@@ -48,7 +48,8 @@ main() {
   fi
   mkdir -p "$dest" || die "Can't create $dest."
   [[ -w "$dest" ]] || die "Can't write to $dest."
-  local target="$dest/ShrinkRay.app"
+  local target="$dest/ShrinkTank.app"
+  local legacy="$dest/ShrinkRay.app"   # the app's name before the rename
   if [[ -e "$target" && ! -w "$target" ]]; then
     die "$target exists but isn't writable by you. Remove it in Finder, then run this again."
   fi
@@ -59,38 +60,38 @@ main() {
 
   # --- Download ----------------------------------------------------------------
   step "Downloading the latest release from GitHub"
-  curl "${curl_opts[@]}" -o "$tmp/ShrinkRay.app.zip" "$base/ShrinkRay.app.zip" \
+  curl "${curl_opts[@]}" -o "$tmp/ShrinkTank.app.zip" "$base/ShrinkTank.app.zip" \
     || die "Download failed. Check your connection and try again."
-  curl "${curl_opts[@]}" -o "$tmp/ShrinkRay.app.zip.sha256" "$base/ShrinkRay.app.zip.sha256" \
+  curl "${curl_opts[@]}" -o "$tmp/ShrinkTank.app.zip.sha256" "$base/ShrinkTank.app.zip.sha256" \
     || die "Couldn't download the checksum, so the app can't be verified."
 
   # --- Verify ------------------------------------------------------------------
   step "Verifying the download"
   local expected actual
-  expected="$(grep -Eo '[0-9a-fA-F]{64}' "$tmp/ShrinkRay.app.zip.sha256" | head -1 | tr 'A-F' 'a-f')"
+  expected="$(grep -Eo '[0-9a-fA-F]{64}' "$tmp/ShrinkTank.app.zip.sha256" | head -1 | tr 'A-F' 'a-f')"
   [[ -n "$expected" ]] || die "The published checksum is unreadable."
-  actual="$(shasum -a 256 "$tmp/ShrinkRay.app.zip" | cut -d' ' -f1)"
+  actual="$(shasum -a 256 "$tmp/ShrinkTank.app.zip" | cut -d' ' -f1)"
   [[ "$actual" == "$expected" ]] || die "The download doesn't match the published checksum. Nothing was installed."
 
-  ditto -x -k "$tmp/ShrinkRay.app.zip" "$tmp/unpacked" || die "Couldn't unpack the download."
-  local app="$tmp/unpacked/ShrinkRay.app"
-  [[ -d "$app" ]] || die "The download doesn't contain ShrinkRay.app."
+  ditto -x -k "$tmp/ShrinkTank.app.zip" "$tmp/unpacked" || die "Couldn't unpack the download."
+  local app="$tmp/unpacked/ShrinkTank.app"
+  [[ -d "$app" ]] || die "The download doesn't contain ShrinkTank.app."
   local got_id version
   got_id="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Contents/Info.plist" 2>/dev/null || true)"
-  [[ "$got_id" == "$bundle_id" ]] || die "The download isn't ShrinkRay ($got_id). Nothing was installed."
+  [[ "$got_id" == "$bundle_id" ]] || die "The download isn't ShrinkTank ($got_id). Nothing was installed."
   version="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist" 2>/dev/null || echo '?')"
   codesign --verify --deep --strict "$app" 2>/dev/null || die "The app's code signature is broken. Nothing was installed."
   xattr -dr com.apple.quarantine "$app" 2>/dev/null || true
 
   # --- Install -----------------------------------------------------------------
-  if [[ -z "${SR_INSTALL_NO_OPEN:-}" ]] && pgrep -x ShrinkRay >/dev/null 2>&1; then
+  if [[ -z "${SR_INSTALL_NO_OPEN:-}" ]] && pgrep -x 'ShrinkTank|ShrinkRay' >/dev/null 2>&1; then
     step "Quitting the running copy"
     osascript -e "quit app id \"$bundle_id\"" >/dev/null 2>&1 || true
-    for _ in $(seq 1 30); do pgrep -x ShrinkRay >/dev/null 2>&1 || break; sleep 0.2; done
-    pgrep -x ShrinkRay >/dev/null 2>&1 && die "ShrinkRay is still running. Quit it from the menu bar icon, then run this again."
+    for _ in $(seq 1 30); do pgrep -x 'ShrinkTank|ShrinkRay' >/dev/null 2>&1 || break; sleep 0.2; done
+    pgrep -x 'ShrinkTank|ShrinkRay' >/dev/null 2>&1 && die "ShrinkTank is still running. Quit it from the menu bar icon, then run this again."
   fi
 
-  step "Installing ShrinkRay $version in $dest"
+  step "Installing ShrinkTank $version in $dest"
   if [[ -e "$target" ]]; then
     mv "$target" "$tmp/previous.app" || die "Couldn't move the old copy out of the way."
   fi
@@ -98,14 +99,18 @@ main() {
     [[ -e "$tmp/previous.app" ]] && mv "$tmp/previous.app" "$target"
     die "Couldn't install into $dest. Your previous copy was put back."
   fi
+  if [[ -d "$legacy" && -w "$legacy" ]]; then
+    step "Removing the old ShrinkRay.app (same app, new name)"
+    rm -rf "$legacy" || true
+  fi
 
   if [[ -z "${SR_INSTALL_NO_OPEN:-}" ]]; then
-    step "Opening ShrinkRay"
+    step "Opening ShrinkTank"
     open "$target" || true
   fi
 
   echo
-  bold "✓ ShrinkRay $version is installed in $dest"
+  bold "✓ ShrinkTank $version is installed in $dest"
   echo "  Drag any file toward the top of your screen to shrink it."
   echo "  Future updates install from inside the app."
   echo

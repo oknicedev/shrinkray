@@ -77,8 +77,10 @@ struct AvailableUpdate: Equatable, Sendable {
 
 enum UpdateCheck {
     /// The zipped app attached to each release (not the DMG).
-    static let archiveName = "ShrinkRay.app.zip"
-    static let checksumName = "ShrinkRay.app.zip.sha256"
+    static let archiveName = "ShrinkTank.app.zip"
+    static let checksumName = "ShrinkTank.app.zip.sha256"
+    // Releases also carry ShrinkRay.app.zip(.sha256): copies from before the rename
+    // look for those names. This app only ever uses the ShrinkTank ones.
 
     /// The update to offer, or nil when the release isn't newer or can't be installed in place.
     static func evaluate(_ release: GitHubRelease, currentVersion: String) -> AvailableUpdate? {
@@ -130,7 +132,7 @@ final class Updater: ObservableObject {
         // Debug builds can point at a local fake release (file:// URLs) for testing.
         if let s = ProcessInfo.processInfo.environment["SR_UPDATE_FEED"], let u = URL(string: s) { return u }
         #endif
-        return URL(string: "https://api.github.com/repos/oknicedev/shrinkray/releases/latest")!
+        return URL(string: "https://api.github.com/repos/oknicedev/shrinktank/releases/latest")!
     }()
 
     var currentVersion: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0" }
@@ -177,7 +179,7 @@ final class Updater: ObservableObject {
         do {
             var request = URLRequest(url: Self.feedURL)
             request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-            request.setValue("ShrinkRay/\(currentVersion)", forHTTPHeaderField: "User-Agent")
+            request.setValue("ShrinkTank/\(currentVersion)", forHTTPHeaderField: "User-Agent")
             request.timeoutInterval = 15
             let (data, response) = try await URLSession.shared.data(for: request)
             if let http = response as? HTTPURLResponse, http.statusCode == 404 {
@@ -192,11 +194,11 @@ final class Updater: ObservableObject {
             lastChecked = Date()
             lastCheckError = nil
             #if DEBUG
-            NSLog("ShrinkRay: update check (\(Self.feedURL.absoluteString)) → \(available.map { "v\($0.version) available" } ?? "up to date")")
+            NSLog("ShrinkTank: update check (\(Self.feedURL.absoluteString)) → \(available.map { "v\($0.version) available" } ?? "up to date")")
             #endif
         } catch {
             lastCheckError = "Couldn't check for updates: \(error.localizedDescription)"
-            NSLog("ShrinkRay: update check failed: \(error)")
+            NSLog("ShrinkTank: update check failed: \(error)")
         }
     }
 
@@ -216,7 +218,7 @@ final class Updater: ObservableObject {
                 try? await Task.sleep(for: .milliseconds(300))
                 NSApp.terminate(nil)
             } catch {
-                NSLog("ShrinkRay: update to \(update.version) refused: \(error.localizedDescription)")
+                NSLog("ShrinkTank: update to \(update.version) refused: \(error.localizedDescription)")
                 phase = .failed(error.localizedDescription)
             }
         }
@@ -234,14 +236,14 @@ final class Updater: ObservableObject {
         let fm = FileManager.default
         let parent = target.deletingLastPathComponent()
         guard fm.isWritableFile(atPath: parent.path), fm.isWritableFile(atPath: target.path) else {
-            throw UpdateError("ShrinkRay can't replace itself in \(parent.path). Move it to Applications, then try again.")
+            throw UpdateError("ShrinkTank can't replace itself in \(parent.path). Move it to Applications, then try again.")
         }
         try checkSource(update.archiveURL)
         guard let checksumURL = update.checksumURL else { throw UpdateError("This release has no checksum, so it can't be verified.") }
         try checkSource(checksumURL)
 
         let workDir = fm.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appending(path: "ShrinkRay/Update-\(update.version)-\(UUID().uuidString.prefix(8))", directoryHint: .isDirectory)
+            .appending(path: "ShrinkTank/Update-\(update.version)-\(UUID().uuidString.prefix(8))", directoryHint: .isDirectory)
         try fm.createDirectory(at: workDir, withIntermediateDirectories: true)
         var success = false
         defer { if !success { try? fm.removeItem(at: workDir) } }
@@ -267,10 +269,10 @@ final class Updater: ObservableObject {
         let unpacked = workDir.appending(path: "unpacked", directoryHint: .isDirectory)
         try run("/usr/bin/ditto", ["-x", "-k", archive.path, unpacked.path])
         let app = unpacked.appending(path: target.lastPathComponent)
-        let fallback = unpacked.appending(path: "ShrinkRay.app")
+        let fallback = unpacked.appending(path: "ShrinkTank.app")
         let newApp = fm.fileExists(atPath: app.path) ? app : fallback
         guard fm.fileExists(atPath: newApp.path), let info = Bundle(url: newApp)?.infoDictionary else {
-            throw UpdateError("The download doesn't contain ShrinkRay.app.")
+            throw UpdateError("The download doesn't contain ShrinkTank.app.")
         }
 
         // 4. Same app, expected version.
@@ -321,7 +323,7 @@ final class Updater: ObservableObject {
         switch status {
         case errSecSuccess: return
         case errSecCSReqFailed:
-            throw UpdateError("The update isn't signed with the same certificate as this copy of ShrinkRay, so it wasn't installed.")
+            throw UpdateError("The update isn't signed with the same certificate as this copy of ShrinkTank, so it wasn't installed.")
         case errSecCSUnsigned:
             throw UpdateError("The update isn't signed, so it wasn't installed.")
         default:
@@ -360,7 +362,7 @@ final class Updater: ObservableObject {
         guard p.terminationStatus == 0 else { throw UpdateError("\(URL(fileURLWithPath: tool).lastPathComponent) failed (\(p.terminationStatus)).") }
     }
 
-    /// Starts a tiny helper that waits for ShrinkRay to quit, swaps the bundles
+    /// Starts a tiny helper that waits for ShrinkTank to quit, swaps the bundles
     /// (restoring the old one if anything fails) and relaunches.
     private static func launchSwap(newApp: URL, target: URL, workDir: URL) throws {
         let script = workDir.appending(path: "swap.sh")
@@ -376,7 +378,7 @@ final class Updater: ObservableObject {
         fi
         rm -rf "$WORK"
         if [ -n "$SR_UPDATE_AUTOINSTALL" ]; then
-          "$TARGET/Contents/MacOS/ShrinkRay" >/dev/null 2>&1 &   # test runs: keep the test environment
+          "$TARGET/Contents/MacOS/ShrinkTank" >/dev/null 2>&1 &   # test runs: keep the test environment
         else
           /usr/bin/open "$TARGET"
         fi

@@ -1,6 +1,6 @@
-# ShrinkRay
+# ShrinkTank
 
-**[shrinkray.oknice.dev](https://shrinkray.oknice.dev)** · **Drop it. Shrink it. Send it.** An OK, nice! menu bar app. Drag anything toward the top of your
+**[shrinktank.oknice.dev](https://shrinktank.oknice.dev)** · **Drop it. Shrink it. Send it.** An OK, nice! menu bar app. Drag anything toward the top of your
 screen, a drop card slides out, and you get back something smaller, ready to share.
 
 Built on QuickConvert's top-edge drop mechanism, rebuilt as a general optimizer.
@@ -29,28 +29,28 @@ Originals are never touched unless you choose "Replace the original", and then t
 
 ## Install
 
-**Download** [ShrinkRay.dmg](https://github.com/oknicedev/shrinkray/releases/latest/download/ShrinkRay.dmg),
-open it and drag ShrinkRay onto Applications. The build isn't notarized, so the first launch
+**Download** [ShrinkTank.dmg](https://github.com/oknicedev/shrinktank/releases/latest/download/ShrinkTank.dmg),
+open it and drag ShrinkTank onto Applications. The build isn't notarized, so the first launch
 needs **System Settings → Privacy & Security → Open Anyway** (once).
 
 **Or in Terminal**, which verifies the download and skips that dialog:
 
 ```bash
-curl -fsSL https://shrinkray.oknice.dev/install.sh | bash
+curl -fsSL https://shrinktank.oknice.dev/install.sh | bash
 ```
 
 **From source:** `scripts/build-app.sh --install`.
 
 First launch shows a short intro and installs the small tools (oxipng, pngquant, gifsicle, qpdf,
 MozJPEG) through Homebrew. Without Homebrew it fetches oxipng directly. ffmpeg (≈90 MB static build,
-kept in `~/Library/Application Support/ShrinkRay/bin`) and Ghostscript are opt-in under
+kept in `~/Library/Application Support/ShrinkTank/bin`) and Ghostscript are opt-in under
 Settings → Tools. Tools already on the Mac are found and used.
 
 Remove everything: `scripts/uninstall.sh` (Homebrew tools are left alone).
 
 ## Updates
 
-ShrinkRay checks GitHub Releases every 6 hours and whenever Settings opens. When a new
+ShrinkTank checks GitHub Releases every 6 hours and whenever Settings opens. When a new
 version is out, a red dot appears on the menu bar icon, the gear in the menu and the
 General tab; **Install & Restart** downloads it, checks its SHA-256, bundle ID, version and
 code signature (it must come from the same signer as the running copy), swaps it in and
@@ -59,7 +59,7 @@ relaunches. Settings → About has **Check Now**.
 ## Releasing
 
 ```bash
-scripts/release.sh            # dist/ShrinkRay-<v>.dmg, ShrinkRay.dmg, ShrinkRay.app.zip + .sha256
+scripts/release.sh            # dist/ShrinkTank-<v>.dmg, ShrinkTank.dmg, ShrinkTank.app.zip + .sha256
 scripts/publish.sh 1.1        # bump, build, commit, push, create the GitHub release
 ```
 
@@ -70,12 +70,12 @@ a build signed by someone else. `NOTARY_PROFILE` notarizes.
 ## Command line
 
 ```bash
-/Applications/ShrinkRay.app/Contents/MacOS/ShrinkRay --optimize <files…> [--zip | --each]
-/Applications/ShrinkRay.app/Contents/MacOS/ShrinkRay --demo [multi|settings|onboarding]
+/Applications/ShrinkTank.app/Contents/MacOS/ShrinkTank --optimize <files…> [--zip | --each]
+/Applications/ShrinkTank.app/Contents/MacOS/ShrinkTank --demo [multi|settings|onboarding]
 ```
 
 ## Layout
 
-- `Sources/ShrinkRay/Engine`: optimizers, `Pipeline` (naming, replace/trash, cleanup), `JobCenter` (queue: 3 jobs, 1 video at a time), `Zipper`
-- `Sources/ShrinkRay/UI`: drop card + edge windows, HUD, menu bar popover, settings, onboarding, brand kit
+- `Sources/ShrinkTank/Engine`: optimizers, `Pipeline` (naming, replace/trash, cleanup), `JobCenter` (queue: 3 jobs, 1 video at a time), `Zipper`
+- `Sources/ShrinkTank/UI`: drop card + edge windows, HUD, menu bar popover, settings, onboarding, brand kit
 - `Tools.swift`: finding and installing helper tools

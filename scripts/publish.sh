@@ -7,11 +7,11 @@
 #
 # Steps: checks → bump version in Support/Info.plist → build the DMG
 # (scripts/release.sh) → commit + push "Release vX" → create the GitHub release
-# with ShrinkRay-X.dmg, ShrinkRay.dmg and the in-app update (ShrinkRay.app.zip
-# + .sha256) attached. Running copies of ShrinkRay find the zip and update themselves.
+# with ShrinkTank-X.dmg, ShrinkTank.dmg and the in-app update (ShrinkTank.app.zip
+# + .sha256) attached. Running copies of ShrinkTank find the zip and update themselves.
 #
 # Download link that always serves the newest version:
-#   https://github.com/oknicedev/shrinkray/releases/latest/download/ShrinkRay.dmg
+#   https://github.com/oknicedev/shrinktank/releases/latest/download/ShrinkTank.dmg
 #
 # Set NOTARY_PROFILE to notarize (see scripts/release.sh).
 set -euo pipefail
@@ -53,7 +53,7 @@ if [[ -z "$NOTES_FILE" ]]; then
     echo "${CHANGES:-- Maintenance and build improvements.}"
     if [[ -n "$PREV_TAG" ]]; then
       echo
-      echo "**Full Changelog**: https://github.com/oknicedev/shrinkray/compare/$PREV_TAG...$TAG"
+      echo "**Full Changelog**: https://github.com/oknicedev/shrinktank/compare/$PREV_TAG...$TAG"
     fi
   } > "$NOTES_FILE"
 fi
@@ -62,7 +62,7 @@ CURRENT="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$PLIST
 BUILD="$(( $(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$PLIST") + 1 ))"
 REPO="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
 
-echo "About to publish ShrinkRay $VERSION (build $BUILD) to $REPO"
+echo "About to publish ShrinkTank $VERSION (build $BUILD) to $REPO"
 echo "  current version: $CURRENT"
 echo "  notes ($NOTES_FILE):"
 sed 's/^/    │ /' "$NOTES_FILE"
@@ -77,8 +77,9 @@ trap 'git checkout -- "$PLIST"' ERR
 scripts/release.sh
 trap - ERR
 
-DMG="dist/ShrinkRay-$VERSION.dmg"
-[[ -f "$DMG" && -f dist/ShrinkRay.dmg && -f dist/ShrinkRay.app.zip && -f dist/ShrinkRay.app.zip.sha256 ]] \
+DMG="dist/ShrinkTank-$VERSION.dmg"
+[[ -f "$DMG" && -f dist/ShrinkTank.dmg && -f dist/ShrinkTank.app.zip && -f dist/ShrinkTank.app.zip.sha256 \
+      && -f dist/ShrinkRay.app.zip && -f dist/ShrinkRay.app.zip.sha256 ]] \
   || die "release build didn't produce the DMGs and the in-app update zip"
 SHA="$(shasum -a 256 "$DMG" | cut -d' ' -f1)"
 
@@ -88,9 +89,10 @@ git push -q origin main
 
 NOTES_ARGS=(--notes-file "$NOTES_FILE")
 
-gh release create "$TAG" "$DMG" dist/ShrinkRay.dmg dist/ShrinkRay.app.zip dist/ShrinkRay.app.zip.sha256 \
+gh release create "$TAG" "$DMG" dist/ShrinkTank.dmg dist/ShrinkTank.app.zip dist/ShrinkTank.app.zip.sha256 \
+  dist/ShrinkRay.app.zip dist/ShrinkRay.app.zip.sha256 \
   --target main \
-  --title "ShrinkRay $VERSION" \
+  --title "ShrinkTank $VERSION" \
   "${NOTES_ARGS[@]}"
 
 # Append install help and the checksum to whatever notes were used.
@@ -98,19 +100,19 @@ BODY="$(gh release view "$TAG" --json body --jq .body)"
 gh release edit "$TAG" --notes "$BODY
 
 ---
-**Already using ShrinkRay?** A red dot on the menu bar icon means this update is waiting: click **Install & Restart** in the menu or in Settings.
+**Already using ShrinkTank?** A red dot on the menu bar icon means this update is waiting: click **Install & Restart** in the menu or in Settings.
 
-**New install, quickest:** paste this into Terminal. It verifies the download and avoids the macOS security dialog ([read the script](https://shrinkray.oknice.dev/install.sh)):
+**New install, quickest:** paste this into Terminal. It verifies the download and avoids the macOS security dialog ([read the script](https://shrinktank.oknice.dev/install.sh)):
 
 \`\`\`bash
-curl -fsSL https://shrinkray.oknice.dev/install.sh | bash
+curl -fsSL https://shrinktank.oknice.dev/install.sh | bash
 \`\`\`
 
-**New install, with the DMG:** download **ShrinkRay.dmg** and drag ShrinkRay to Applications. This build isn't notarized, so macOS first says **\"ShrinkRay.app\" Not Opened**: click **Done**, then **System Settings → Privacy & Security → Open Anyway**, confirm, and click **Open**. Only needed once.
+**New install, with the DMG:** download **ShrinkTank.dmg** and drag ShrinkTank to Applications. This build isn't notarized, so macOS first says **\"ShrinkTank.app\" Not Opened**: click **Done**, then **System Settings → Privacy & Security → Open Anyway**, confirm, and click **Open**. Only needed once.
 
-SHA-256 (\`ShrinkRay-$VERSION.dmg\`): \`$SHA\`" >/dev/null
+SHA-256 (\`ShrinkTank-$VERSION.dmg\`): \`$SHA\`" >/dev/null
 
 echo
 echo "✓ Published $TAG"
 echo "  Release:      https://github.com/$REPO/releases/tag/$TAG"
-echo "  Always-latest download: https://github.com/$REPO/releases/latest/download/ShrinkRay.dmg"
+echo "  Always-latest download: https://github.com/$REPO/releases/latest/download/ShrinkTank.dmg"

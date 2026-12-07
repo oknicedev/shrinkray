@@ -1,6 +1,6 @@
 import Foundation
 
-/// `ShrinkRay --optimize <files…> [--zip] [--each]`
+/// `ShrinkTank --optimize <files…> [--zip] [--each]`
 /// Runs the same pipeline as the app, headless, and prints what happened.
 /// Uses your current settings; override with `defaults write dev.oknice.shrinkray …`.
 enum CLI {
@@ -15,7 +15,7 @@ enum CLI {
             }
         }
         let urls = paths.map { URL(fileURLWithPath: $0).standardizedFileURL }
-        guard !urls.isEmpty else { fail("usage: ShrinkRay --optimize <files…> [--zip | --each]") }
+        guard !urls.isEmpty else { fail("usage: ShrinkTank --optimize <files…> [--zip | --each]") }
         for u in urls where !FileManager.default.fileExists(atPath: u.path) { fail("no such file: \(u.path)") }
 
         let settings = OptimizeSettings.current()
@@ -68,7 +68,7 @@ enum CLI {
     }
 
     private static func fail(_ message: String) -> Never {
-        FileHandle.standardError.write("ShrinkRay: \(message)\n".data(using: .utf8)!)
+        FileHandle.standardError.write("ShrinkTank: \(message)\n".data(using: .utf8)!)
         exit(2)
     }
 }

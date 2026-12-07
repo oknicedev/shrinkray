@@ -2,13 +2,13 @@
 import PackageDescription
 
 let package = Package(
-    name: "ShrinkRay",
+    name: "ShrinkTank",
     platforms: [.macOS(.v14)],
     products: [
-        .executable(name: "ShrinkRay", targets: ["ShrinkRay"]),
+        .executable(name: "ShrinkTank", targets: ["ShrinkTank"]),
     ],
     targets: [
-        .executableTarget(name: "ShrinkRay", path: "Sources/ShrinkRay"),
+        .executableTarget(name: "ShrinkTank", path: "Sources/ShrinkTank"),
     ],
     swiftLanguageModes: [.v5]
 )

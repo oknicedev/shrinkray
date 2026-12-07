@@ -4,12 +4,18 @@ import Foundation
 enum Paths {
     static let appSupport: URL = {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        let url = base.appendingPathComponent("ShrinkRay", isDirectory: true)
+        let url = base.appendingPathComponent("ShrinkTank", isDirectory: true)
+        // Before the rename the app was called ShrinkRay: bring its downloaded tools along.
+        let legacy = base.appendingPathComponent("ShrinkRay", isDirectory: true)
+        let fm = FileManager.default
+        if !fm.fileExists(atPath: url.path), fm.fileExists(atPath: legacy.path) {
+            try? fm.moveItem(at: legacy, to: url)
+        }
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         return url
     }()
 
-    /// Tools ShrinkRay downloads itself (ffmpeg, oxipng without Homebrew) live here.
+    /// Tools ShrinkTank downloads itself (ffmpeg, oxipng without Homebrew) live here.
     static let bin: URL = {
         let url = appSupport.appendingPathComponent("bin", isDirectory: true)
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
@@ -29,7 +35,7 @@ enum Paths {
                                  appropriateFor: near, create: true) {
             return url
         }
-        let url = fm.temporaryDirectory.appendingPathComponent("ShrinkRay-\(UUID().uuidString)")
+        let url = fm.temporaryDirectory.appendingPathComponent("ShrinkTank-\(UUID().uuidString)")
         try? fm.createDirectory(at: url, withIntermediateDirectories: true)
         return url
     }
@@ -120,13 +126,13 @@ enum FileHelper {
     }
 }
 
-/// Opt-in tracing to ~/Library/Logs/ShrinkRay.log:
+/// Opt-in tracing to ~/Library/Logs/ShrinkTank.log:
 ///   defaults write dev.oknice.shrinkray debugLog -bool true
 enum Log {
     private static let enabled = UserDefaults.standard.bool(forKey: "debugLog")
     private static let queue = DispatchQueue(label: "dev.oknice.shrinkray.log")
     private static let url = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent("Library/Logs/ShrinkRay.log")
+        .appendingPathComponent("Library/Logs/ShrinkTank.log")
     private static let formatter: DateFormatter = {
         let f = DateFormatter()
         f.dateFormat = "HH:mm:ss.SSS"

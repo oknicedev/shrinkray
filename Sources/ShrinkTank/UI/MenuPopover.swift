@@ -17,7 +17,7 @@ struct MenuPopoverView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 RayGlyph(size: 20, active: center.isBusy)
-                Text("ShrinkRay").font(.system(size: 14, weight: .semibold))
+                Text("ShrinkTank").font(.system(size: 14, weight: .semibold))
                 Spacer()
                 Button { close(); AppDelegate.shared?.openSettings() } label: {
                     Image(systemName: "gearshape")
@@ -31,7 +31,7 @@ struct MenuPopoverView: View {
                     Image(systemName: "power")
                 }
                 .buttonStyle(.borderless)
-                .help("Quit ShrinkRay")
+                .help("Quit ShrinkTank")
             }
             .font(.system(size: 13))
 
@@ -79,7 +79,7 @@ struct MenuPopoverView: View {
                     }
                 }
             } else {
-                Text("Tip: drag files toward the very top of your screen. ShrinkRay slides out to catch them.")
+                Text("Tip: drag files toward the very top of your screen. ShrinkTank slides out to catch them.")
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -171,7 +171,7 @@ struct HistoryRow: View {
 
     var body: some View {
         // A real button, not a tap gesture: it takes the first click even while
-        // ShrinkRay isn't the active app.
+        // ShrinkTank isn't the active app.
         Button {
             guard let url = entry.currentURL else { location = nil; return }
             NSWorkspace.shared.activateFileViewerSelecting([url])

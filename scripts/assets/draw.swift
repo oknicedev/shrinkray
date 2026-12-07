@@ -1,4 +1,4 @@
-// Draws ShrinkRay's artwork with Core Graphics.
+// Draws ShrinkTank's artwork with Core Graphics.
 //   swift draw.swift icon <out.png>             1024×1024 app icon master
 //   swift draw.swift dmg  <out.png> <scale>     DMG window background (660×500 pt)
 //   swift draw.swift og   <out.png>             social preview for the website (1200×630)
@@ -138,12 +138,12 @@ func drawDMG(_ c: CGContext, scale k: CGFloat) {
         attr.draw(at: CGPoint(x: (w - sz.width) / 2, y: h - y * k - sz.height / 2))
     }
     // Title with the brand's off-register pink/teal ghosts.
-    text("Install ShrinkRay", size: 24, weight: .bold, hex: pink, alpha: 0.55, y: 51.5)
+    text("Install ShrinkTank", size: 24, weight: .bold, hex: pink, alpha: 0.55, y: 51.5)
     c.saveGState(); c.translateBy(x: 2.4 * k, y: 0)
-    text("Install ShrinkRay", size: 24, weight: .bold, hex: teal, alpha: 0.55, y: 52)
+    text("Install ShrinkTank", size: 24, weight: .bold, hex: teal, alpha: 0.55, y: 52)
     c.restoreGState()
     c.saveGState(); c.translateBy(x: 1.2 * k, y: 0)
-    text("Install ShrinkRay", size: 24, weight: .bold, hex: night, alpha: 0.92, y: 52)
+    text("Install ShrinkTank", size: 24, weight: .bold, hex: night, alpha: 0.92, y: 52)
     c.restoreGState()
     text("Drag the app onto the Applications folder", size: 13, weight: .regular, hex: night, alpha: 0.55, y: 84)
     text("Then drag any file to the top of your screen. OK, nice!", size: 12, weight: .medium, hex: 0xC4128A, alpha: 0.8, y: 292)
@@ -184,7 +184,7 @@ func drawOG(_ c: CGContext) {
     text("Drag it up.", 76, .heavy, ink, 1, 550, 352)
     text("Get it back", 76, .heavy, ink, 1, 550, 262)
     text("smaller.", 76, .heavy, amber, 1, 550, 172)
-    text("ShrinkRay · a free menu bar app for Mac", 26, .medium, ink, 0.65, 553, 120)
+    text("ShrinkTank · a free menu bar app for Mac", 26, .medium, ink, 0.65, 553, 120)
 }
 
 func blend(_ a: UInt32, _ b: UInt32, _ t: CGFloat) -> UInt32 {

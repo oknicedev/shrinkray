@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# Builds build/ShrinkRay.app. Usage: scripts/build-app.sh [--install]
+# Builds build/ShrinkTank.app. Usage: scripts/build-app.sh [--install]
 #   --install  copies the app to /Applications (or ~/Applications) and (re)launches it.
 # Signing: ad-hoc unless you set $SIGN_IDENTITY to a certificate you own.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 swift build -c release
-BIN="$(swift build -c release --show-bin-path)/ShrinkRay"
+BIN="$(swift build -c release --show-bin-path)/ShrinkTank"
 
-APP="build/ShrinkRay.app"
+APP="build/ShrinkTank.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN" "$APP/Contents/MacOS/ShrinkRay"
+cp "$BIN" "$APP/Contents/MacOS/ShrinkTank"
 cp Support/Info.plist "$APP/Contents/Info.plist"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
@@ -34,9 +34,9 @@ if [[ -n "$IDENTITY" ]]; then echo "Built $APP (signed with \"$IDENTITY\")"; els
 
 if [[ "${1:-}" == "--install" ]]; then
   DEST_DIR="/Applications"; [[ -w "$DEST_DIR" ]] || { DEST_DIR="$HOME/Applications"; mkdir -p "$DEST_DIR"; }
-  pkill -x ShrinkRay 2>/dev/null && sleep 1 || true
-  rm -rf "$DEST_DIR/ShrinkRay.app"
+  pkill -x ShrinkTank 2>/dev/null && sleep 1 || true
+  rm -rf "$DEST_DIR/ShrinkTank.app"
   cp -R "$APP" "$DEST_DIR/"
-  open "$DEST_DIR/ShrinkRay.app"
+  open "$DEST_DIR/ShrinkTank.app"
   echo "Installed to $DEST_DIR and launched. Drag something to the top of your screen."
 fi

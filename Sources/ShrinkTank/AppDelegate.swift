@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         AppDelegate.shared = self
         if !isDemo, terminateIfDuplicate() { return }
 
+        if !isDemo, LoginItem.isEnabled { LoginItem.setEnabled(true) }   // executable was ShrinkRay before the rename
         DropReceiver.cleanIncoming()
         hud = HUDController()
         dropController.start()
@@ -78,7 +79,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func showOnboarding() {
         onboardingWindow?.close()
         let view = OnboardingView { [weak self] login in self?.finishOnboarding(startAtLogin: login) }
-        onboardingWindow = makeWindow(title: "Welcome to ShrinkRay", root: view, size: CGSize(width: 600, height: 540))
+        onboardingWindow = makeWindow(title: "Welcome to ShrinkTank", root: view, size: CGSize(width: 600, height: 540))
         present(onboardingWindow!)
     }
 

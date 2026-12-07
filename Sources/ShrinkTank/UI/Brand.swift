@@ -94,7 +94,7 @@ struct Halftone: View {
     }
 }
 
-/// The ShrinkRay mark (Tunnel): rounded squares stepping down in size and drifting
+/// The ShrinkTank mark (Tunnel): rounded squares stepping down in size and drifting
 /// right, pink to amber, ending in a bright core. Active, the frames stream inward.
 struct RayGlyph: View {
     var size: CGFloat = 56

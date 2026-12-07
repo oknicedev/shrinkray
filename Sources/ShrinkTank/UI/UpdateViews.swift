@@ -25,7 +25,7 @@ struct UpdateBanner: View {
                         .foregroundStyle(Color.accentColor)
                         .overlay(alignment: .topTrailing) { UpdateDot(size: 9).offset(x: 2, y: -2) }
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("ShrinkRay \(update.version) is available").font(.system(size: 13.5, weight: .semibold))
+                        Text("ShrinkTank \(update.version) is available").font(.system(size: 13.5, weight: .semibold))
                         HStack(spacing: 6) {
                             Text("You have \(updater.currentVersion)").foregroundStyle(.secondary)
                             Text("·").foregroundStyle(.tertiary)
@@ -44,7 +44,7 @@ struct UpdateBanner: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if !updater.canUpdateInPlace {
-                    Text("Run ShrinkRay from Applications to update it in place.")
+                    Text("Run ShrinkTank from Applications to update it in place.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }

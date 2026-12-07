@@ -419,7 +419,7 @@ final class ShareAnchor: NSObject, NSSharingServicePickerDelegate {
     nonisolated func sharingServicePicker(_ picker: NSSharingServicePicker, didChoose service: NSSharingService?) {
         MainActor.assumeIsolated {
             // A chosen service (AirDrop, Mail…) opens its own window: bring it forward,
-            // since ShrinkRay lives in the menu bar and usually isn't the active app.
+            // since ShrinkTank lives in the menu bar and usually isn't the active app.
             if service != nil { NSApp.activate(ignoringOtherApps: true) }
             state?.sharing = nil
             state?.onShareEnded?()

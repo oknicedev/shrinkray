@@ -4,4 +4,4 @@
 # A self-signed certificate keeps one stable signer across updates (the in-app updater checks it).
 # Create one in Keychain Access → Certificate Assistant → Create a Certificate
 # (Identity Type: Self-Signed Root, Certificate Type: Code Signing).
-SIGN_IDENTITY="ShrinkRay Code Signing"
+SIGN_IDENTITY="ShrinkTank Code Signing"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds a distributable dist/ShrinkRay-<version>.dmg (plus an unversioned dist/ShrinkRay.dmg):
+# Builds a distributable dist/ShrinkTank-<version>.dmg (plus an unversioned dist/ShrinkTank.dmg):
 #   universal (Apple silicon + Intel) app with icon, signed, inside a DMG
 #   whose window shows the app, an arrow, and the Applications folder.
 #
@@ -21,8 +21,8 @@ cd "$(dirname "$0")/.."
 
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Support/Info.plist)"
 WORK="build/release"
-APP="$WORK/ShrinkRay.app"
-DMG="dist/ShrinkRay-$VERSION.dmg"
+APP="$WORK/ShrinkTank.app"
+DMG="dist/ShrinkTank-$VERSION.dmg"
 rm -rf "$WORK" && mkdir -p "$WORK" dist
 
 echo "▸ Drawing artwork"
@@ -39,10 +39,10 @@ tiffutil -cathidpicheck "$WORK/bg.png" "$WORK/bg@2x.png" -out "$WORK/background.
 
 echo "▸ Building universal binary"
 swift build -c release --arch arm64 --arch x86_64
-BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/ShrinkRay"
+BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/ShrinkTank"
 
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN" "$APP/Contents/MacOS/ShrinkRay"
+cp "$BIN" "$APP/Contents/MacOS/ShrinkTank"
 cp Support/Info.plist "$APP/Contents/Info.plist"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 cp "$WORK/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
@@ -68,8 +68,14 @@ if [[ -n "${NOTARY_PROFILE:-}" ]]; then
   xcrun notarytool submit "$WORK/notarize.zip" --keychain-profile "$NOTARY_PROFILE" --wait
   xcrun stapler staple "$APP"
 fi
-rm -f dist/ShrinkRay.app.zip dist/ShrinkRay.app.zip.sha256
-ditto -c -k --sequesterRsrc --keepParent "$APP" dist/ShrinkRay.app.zip
+rm -f dist/ShrinkTank.app.zip dist/ShrinkTank.app.zip.sha256
+ditto -c -k --sequesterRsrc --keepParent "$APP" dist/ShrinkTank.app.zip
+(cd dist && shasum -a 256 ShrinkTank.app.zip > ShrinkTank.app.zip.sha256)
+# Copies from before the rename (ShrinkRay ≤ 1.4.1) update from ShrinkRay.app.zip and
+# expect a ShrinkRay.app inside. Same signed bundle, only the folder name differs.
+rm -rf "$WORK/legacy" dist/ShrinkRay.app.zip dist/ShrinkRay.app.zip.sha256
+mkdir -p "$WORK/legacy" && cp -R "$APP" "$WORK/legacy/ShrinkRay.app"
+ditto -c -k --sequesterRsrc --keepParent "$WORK/legacy/ShrinkRay.app" dist/ShrinkRay.app.zip
 (cd dist && shasum -a 256 ShrinkRay.app.zip > ShrinkRay.app.zip.sha256)
 
 echo "▸ Laying out DMG"
@@ -79,7 +85,7 @@ ln -s /Applications "$STAGE/Applications"
 cp "$WORK/background.tiff" "$STAGE/.background/background.tiff"
 README_NAME="Blocked by macOS? Read me.txt"
 cat > "$STAGE/$README_NAME" <<'TXT'
-ShrinkRay was blocked by macOS?
+ShrinkTank was blocked by macOS?
 
 That's because this build isn't notarized by Apple. There are two ways to open it.
 
@@ -88,33 +94,33 @@ That's because this build isn't notarized by Apple. There are two ways to open i
 
    Open Terminal (Applications → Utilities → Terminal), paste this and press Return:
 
-   curl -fsSL https://shrinkray.oknice.dev/install.sh | bash
+   curl -fsSL https://shrinktank.oknice.dev/install.sh | bash
 
-   It downloads ShrinkRay from GitHub, checks its checksum, installs it in
+   It downloads ShrinkTank from GitHub, checks its checksum, installs it in
    Applications and opens it. No password needed. Read the script first:
-   https://shrinkray.oknice.dev/install.sh
+   https://shrinktank.oknice.dev/install.sh
 
 
 2. THE SYSTEM SETTINGS WAY
 
-   - In the "ShrinkRay.app" Not Opened dialog, click Done (not Move to Trash).
+   - In the "ShrinkTank.app" Not Opened dialog, click Done (not Move to Trash).
    - Open System Settings → Privacy & Security.
    - Scroll down to Security and click Open Anyway.
    - Confirm with your password, then click Open.
 
 
 You only need to do this once. Later versions install from inside the app.
-https://shrinkray.oknice.dev
+https://shrinktank.oknice.dev
 TXT
 
 # Build the writable image in a neutral temp folder: Finder's background-image
 # alias records where the image file lives, and that ends up inside the DMG.
-TMPDIR_DMG="$(mktemp -d /private/tmp/ShrinkRayDMG.XXXXXX)"
+TMPDIR_DMG="$(mktemp -d /private/tmp/ShrinkTankDMG.XXXXXX)"
 RW="$TMPDIR_DMG/rw.dmg"
-# Finder addresses the disk by name, so eject any ShrinkRay volume already mounted
+# Finder addresses the disk by name, so eject any ShrinkTank volume already mounted
 # (e.g. a previous DMG you opened to look at).
-for v in /Volumes/ShrinkRay*; do [[ -d "$v" ]] && hdiutil detach -quiet -force "$v" || true; done
-hdiutil create -quiet -volname "ShrinkRay" -srcfolder "$STAGE" -fs HFS+ -format UDRW -size 80m "$RW"
+for v in /Volumes/ShrinkTank*; do [[ -d "$v" ]] && hdiutil detach -quiet -force "$v" || true; done
+hdiutil create -quiet -volname "ShrinkTank" -srcfolder "$STAGE" -fs HFS+ -format UDRW -size 80m "$RW"
 MOUNT="$(hdiutil attach -readwrite -noverify -noautoopen -nobrowse "$RW" | awk -F'\t' '/\/Volumes\// {print $NF}')"
 trap 'hdiutil detach -quiet "$MOUNT" 2>/dev/null || true; rm -rf "$TMPDIR_DMG"' EXIT
 
@@ -130,7 +136,7 @@ chflags hidden "$MOUNT/.background" "$MOUNT/.VolumeIcon.icns"
 for pass in 1 2; do
 osascript <<OSA
 tell application "Finder"
-  tell disk "ShrinkRay"
+  tell disk "ShrinkTank"
     open
     delay 1
     set current view of container window to icon view
@@ -145,7 +151,7 @@ tell application "Finder"
     set icon size of opts to 100
     set text size of opts to 13
     set background picture of opts to file ".background:background.tiff"
-    set position of item "ShrinkRay.app" of container window to {170, 180}
+    set position of item "ShrinkTank.app" of container window to {170, 180}
     set position of item "Applications" of container window to {490, 180}
     set position of item "$README_NAME" of container window to {330, 390}
     repeat with hiddenName in {".background", ".VolumeIcon.icns", ".DS_Store", ".fseventsd", ".Trashes"}
@@ -201,8 +207,8 @@ if [[ -n "${NOTARY_PROFILE:-}" ]]; then
   xcrun stapler staple "$DMG"
 fi
 
-# Unversioned copy, so .../releases/latest/download/ShrinkRay.dmg always
+# Unversioned copy, so .../releases/latest/download/ShrinkTank.dmg always
 # points at the newest release.
-cp "$DMG" dist/ShrinkRay.dmg
+cp "$DMG" dist/ShrinkTank.dmg
 
-echo "✓ $DMG ($(du -h "$DMG" | cut -f1)) + dist/ShrinkRay.dmg + dist/ShrinkRay.app.zip (in-app update)"
+echo "✓ $DMG ($(du -h "$DMG" | cut -f1)) + dist/ShrinkTank.dmg + dist/ShrinkTank.app.zip (in-app update)"

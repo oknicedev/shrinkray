@@ -37,7 +37,7 @@ struct ToolSpec {
     static func spec(_ id: ToolID) -> ToolSpec { all.first { $0.id == id }! }
 }
 
-/// Finds tools wherever they are: ShrinkRay's own bin folder, Homebrew (both
+/// Finds tools wherever they are: ShrinkTank's own bin folder, Homebrew (both
 /// prefixes, including keg-only MozJPEG), MacPorts, or the system.
 /// Thread-safe: only touches the file system.
 enum ToolLocator {
@@ -112,7 +112,7 @@ final class ToolManager: ObservableObject {
         }
     }
 
-    /// Tools ShrinkRay put in its own folder can be removed from Settings.
+    /// Tools ShrinkTank put in its own folder can be removed from Settings.
     func isOwned(_ id: ToolID) -> Bool {
         guard case .installed(let path) = state(id) else { return false }
         return path.hasPrefix(Paths.bin.path)
@@ -244,7 +244,7 @@ final class ToolManager: ObservableObject {
         let api = URL(string: "https://api.github.com/repos/oxipng/oxipng/releases/latest")!
         var request = URLRequest(url: api)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        request.setValue("ShrinkRay", forHTTPHeaderField: "User-Agent")
+        request.setValue("ShrinkTank", forHTTPHeaderField: "User-Agent")
         let (data, _) = try await URLSession.shared.data(for: request)
         let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
         let assets = json?["assets"] as? [[String: Any]] ?? []

@@ -14,7 +14,7 @@ enum SettingsTab: Int, CaseIterable, Identifiable {
         }
     }
     /// The window shows which app it belongs to, not just the tab.
-    var windowTitle: String { "ShrinkRay – \(title)" }
+    var windowTitle: String { "ShrinkTank – \(title)" }
     var symbol: String {
         switch self {
         case .basics: return "gearshape"
@@ -45,7 +45,7 @@ final class SettingsWindowController: NSWindowController {
             }
             // Explicit size: otherwise the window is sized before SwiftUI lays out and
             // clips the form's margins and its first section under the toolbar.
-            host.title = tab.windowTitle   // propagates to the window: "ShrinkRay – Tools"
+            host.title = tab.windowTitle   // propagates to the window: "ShrinkTank – Tools"
             if let h = host as? NSHostingController<AnyView> { h.sizingOptions = [] }
             host.view.frame = NSRect(origin: .zero, size: Self.paneSize)
             host.preferredContentSize = Self.paneSize
@@ -188,7 +188,7 @@ struct BasicsPane: View {
                     RowLabel("Catch drops at the top of the screen", "Drag files toward the top edge and a drop card slides out.")
                 }
                 Toggle(isOn: $menuBar) {
-                    RowLabel("Show in menu bar", "If hidden, open ShrinkRay from Applications to get back here.")
+                    RowLabel("Show in menu bar", "If hidden, open ShrinkTank from Applications to get back here.")
                 }
                 Toggle("Play a sound when done", isOn: $playSound)
             } header: { Text("General") }
@@ -320,7 +320,7 @@ struct ToolsPane: View {
             Section {
                 ffmpegRow
             } header: { Text("Video") } footer: {
-                Text("A single ≈90 MB download, kept in ShrinkRay’s own folder. Remove it any time.")
+                Text("A single ≈90 MB download, kept in ShrinkTank’s own folder. Remove it any time.")
                     .font(.callout).foregroundStyle(.secondary)
             }
 
@@ -445,7 +445,7 @@ struct AboutPane: View {
         VStack(spacing: 14) {
             Spacer()
             AppIcon(size: 112)
-            GlitchText(text: "ShrinkRay", size: 30, weight: .bold, offset: 1.5, jitter: 0.25)
+            GlitchText(text: "ShrinkTank", size: 30, weight: .bold, offset: 1.5, jitter: 0.25)
             Text("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev")")
                 .foregroundStyle(.secondary)
             HStack(spacing: 36) {
@@ -454,7 +454,7 @@ struct AboutPane: View {
             }
             .padding(.vertical, 8)
             HStack(spacing: 10) {
-                Button("Visit ShrinkRay’s website") { NSWorkspace.shared.open(URL(string: "https://shrinkray.oknice.dev")!) }
+                Button("Visit ShrinkTank’s website") { NSWorkspace.shared.open(URL(string: "https://shrinktank.oknice.dev")!) }
                 Button("Replay the Intro") { AppDelegate.shared?.showOnboarding() }
             }
             UpdateStatusRow().padding(.top, 4)

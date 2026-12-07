@@ -27,8 +27,8 @@ struct OnboardingView: View {
                 .frame(height: 200)
                 .padding(.horizontal, 40)
                 .padding(.top, 36)
-            GlitchText(text: "Welcome to ShrinkRay", size: 28, weight: .bold, offset: 1.4, jitter: 0.3)
-            Text("Drag anything toward the top of your screen.\nShrinkRay catches it and gives back something smaller.")
+            GlitchText(text: "Welcome to ShrinkTank", size: 28, weight: .bold, offset: 1.4, jitter: 0.3)
+            Text("Drag anything toward the top of your screen.\nShrinkTank catches it and gives back something smaller.")
                 .multilineTextAlignment(.center)
                 .font(.system(size: 14))
                 .foregroundStyle(.secondary)
@@ -98,7 +98,7 @@ struct OnboardingView: View {
                 }
                 Section {
                     Toggle(isOn: $startAtLogin) {
-                        RowLabel("Start ShrinkRay at login", "It waits in the menu bar and uses nothing until you drop something.")
+                        RowLabel("Start ShrinkTank at login", "It waits in the menu bar and uses nothing until you drop something.")
                     }
                 }
             }

@@ -50,7 +50,7 @@ enum Pipeline {
             if saveMode == .replace && !promised {
                 // Stage beside the original first, so the original is only trashed once the
                 // new file is safely on the same volume.
-                let staged = destDir.appendingPathComponent(".shrinkray-\(UUID().uuidString.prefix(8)).\(ext)")
+                let staged = destDir.appendingPathComponent(".shrinktank-\(UUID().uuidString.prefix(8)).\(ext)")
                 try fm.moveItem(at: temp, to: staged)
                 do {
                     try fm.trashItem(at: input, resultingItemURL: nil)
