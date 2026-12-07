@@ -71,8 +71,10 @@ enum Pipeline {
             var detail: String
             if after < before {
                 detail = "\(FileHelper.format(before)) → \(FileHelper.format(after))"
-            } else {
+            } else if !sameExt {
                 detail = "Converted to .\(ext) · \(FileHelper.format(after))"
+            } else {
+                detail = FileHelper.format(after)
             }
             if let note, !note.isEmpty { detail += " · \(note)" }
             return JobResult(status: .optimized, output: final, before: before, after: after, detail: detail)

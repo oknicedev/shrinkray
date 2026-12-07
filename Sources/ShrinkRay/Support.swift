@@ -37,8 +37,10 @@ enum Paths {
 
 enum FileHelper {
     static func size(_ url: URL) -> Int64 {
-        let values = try? url.resourceValues(forKeys: [.fileSizeKey, .totalFileAllocatedSizeKey])
-        return Int64(values?.fileSize ?? 0)
+        // Read straight from disk: URL.resourceValues caches per URL, so a file replaced
+        // in place would report its old size.
+        let attrs = try? FileManager.default.attributesOfItem(atPath: url.path)
+        return (attrs?[.size] as? NSNumber)?.int64Value ?? 0
     }
 
     static func isDirectory(_ url: URL) -> Bool {
