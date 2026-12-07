@@ -5,13 +5,19 @@
 {
   "name": "shrinkray",
   "compatibility_date": "2026-12-01",
+  // worker.js redirects shrinkray.oknice.dev to shrinktank.oknice.dev and hands
+  // every other request to the static assets.
+  "main": "worker.js",
   "assets": {
-    "directory": "./site"
+    "directory": "./site",
+    "binding": "ASSETS",
+    "run_worker_first": true
   },
   // The oknice.dev zone is in the same Cloudflare account.
   "routes": [
     { "pattern": "shrinktank.oknice.dev", "custom_domain": true },
     // The old name: installed copies of ShrinkRay and old links still point here.
+    // worker.js answers it with a 301 to shrinktank.oknice.dev.
     { "pattern": "shrinkray.oknice.dev", "custom_domain": true }
   ]
 }
